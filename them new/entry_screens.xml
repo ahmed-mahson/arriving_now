@@ -1,0 +1,21 @@
+<slide id="entry_screens">
+  <background color="snow"/>
+  <text x="60" y="54" width="700" height="56" font="heading" size="40" color="ink" line-height="1.2">
+    <p><strong>اختيار الحساب وتسجيل الدخول</strong></p>
+  </text>
+  <text x="60" y="116" width="700" height="46" font="body" size="19" color="muted" line-height="1.5">
+    <p>خطوتان قصيرتان قبل الدخول: من أنت، ثم رقم جوالك.</p>
+  </text>
+  <image x="620" y="180" width="238" height="500" src="/home/ubuntu/arriving_now_ui_role-screen_cobalt.png" fit="cover" corner-radius="24" shadow="true"/>
+  <text x="620" y="690" width="238" height="24" font="caption" size="14" color="muted" align="center"><p>اختيار نوع المستخدم</p></text>
+  <image x="352" y="180" width="238" height="500" src="/home/ubuntu/arriving_now_ui_login-screen_cobalt.png" fit="cover" corner-radius="24" shadow="true"/>
+  <text x="352" y="690" width="238" height="24" font="caption" size="14" color="muted" align="center"><p>تسجيل الدخول برقم الجوال</p></text>
+  <shape type="rect" x="60" y="190" width="250" height="230" corner-radius="18" fill="white" stroke="#CBD5E1" stroke-width="1"/>
+  <icon name="mouse-pointer-click" x="258" y="212" width="30" height="30" color="velvet"/>
+  <text x="80" y="256" width="210" height="30" font="body" size="19" color="ink" align="right"><p><strong>بطاقتان فقط</strong></p></text>
+  <text x="80" y="292" width="210" height="110" font="body" size="17" color="muted" align="right" line-height="1.7"><p>صاحب متجر أو مطعم، ومندوب توصيل. البطاقة المحددة تأخذ إطارًا مائيًا وعلامة تحديد.</p></text>
+  <shape type="rect" x="60" y="444" width="250" height="230" corner-radius="18" fill="white" stroke="#CBD5E1" stroke-width="1"/>
+  <icon name="shield-check" x="258" y="466" width="30" height="30" color="velvet"/>
+  <text x="80" y="510" width="210" height="30" font="body" size="19" color="ink" align="right"><p><strong>دخول آمن</strong></p></text>
+  <text x="80" y="546" width="210" height="110" font="body" size="17" color="muted" align="right" line-height="1.7"><p>شارة الدور، رمز الدولة، رمز تحقق، وموافقة على الشروط وسياسة الخصوصية.</p></text>
+</slide>

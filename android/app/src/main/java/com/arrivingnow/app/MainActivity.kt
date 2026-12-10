@@ -1,0 +1,92 @@
+package com.arrivingnow.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.arrivingnow.app.navigation.Screen
+import com.arrivingnow.app.ui.screens.CourierAccountScreen
+import com.arrivingnow.app.ui.screens.CourierActiveScreen
+import com.arrivingnow.app.ui.screens.CourierAvailableScreen
+import com.arrivingnow.app.ui.screens.CourierDocumentsScreen
+import com.arrivingnow.app.ui.screens.CourierEarningsScreen
+import com.arrivingnow.app.ui.screens.CourierHomeScreen
+import com.arrivingnow.app.ui.screens.LoginScreen
+import com.arrivingnow.app.ui.screens.MerchantAccountScreen
+import com.arrivingnow.app.ui.screens.MerchantHomeScreen
+import com.arrivingnow.app.ui.screens.MerchantMenuScreen
+import com.arrivingnow.app.ui.screens.MerchantOffersScreen
+import com.arrivingnow.app.ui.screens.MerchantOrderDetailScreen
+import com.arrivingnow.app.ui.screens.MerchantOrdersScreen
+import com.arrivingnow.app.ui.screens.MerchantReportsScreen
+import com.arrivingnow.app.ui.screens.MerchantStoreScreen
+import com.arrivingnow.app.ui.screens.MerchantTrackScreen
+import com.arrivingnow.app.ui.screens.MerchantWalletScreen
+import com.arrivingnow.app.ui.screens.NotificationsScreen
+import com.arrivingnow.app.ui.screens.OnboardingScreen
+import com.arrivingnow.app.ui.screens.OtpScreen
+import com.arrivingnow.app.ui.screens.RoleSelectionScreen
+import com.arrivingnow.app.ui.screens.SplashScreen
+import com.arrivingnow.app.ui.screens.SupportScreen
+import com.arrivingnow.app.ui.theme.ArrivingNowTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            ArrivingNowTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    ArrivingNowApp()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
+    val context = LocalContext.current
+    LaunchedEffect(vm.message) {
+        vm.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); vm.consumeMessage() }
+    }
+    BackHandler(enabled = vm.canGoBack) { vm.goBack() }
+
+    when (val screen = vm.currentScreen) {
+        Screen.Splash -> SplashScreen(vm)
+        Screen.Onboarding -> OnboardingScreen(vm)
+        Screen.RoleSelection -> RoleSelectionScreen(vm)
+        Screen.Login -> LoginScreen(vm)
+        Screen.Otp -> OtpScreen(vm)
+
+        Screen.MerchantHome -> MerchantHomeScreen(vm)
+        Screen.MerchantOrders -> MerchantOrdersScreen(vm)
+        Screen.MerchantOrderDetail -> MerchantOrderDetailScreen(vm)
+        Screen.MerchantTrack -> MerchantTrackScreen(vm)
+        Screen.MerchantMenu -> MerchantMenuScreen(vm)
+        Screen.MerchantOffers -> MerchantOffersScreen(vm)
+        Screen.MerchantWallet -> MerchantWalletScreen(vm)
+        Screen.MerchantReports -> MerchantReportsScreen(vm)
+        Screen.MerchantAccount -> MerchantAccountScreen(vm)
+        Screen.MerchantStore -> MerchantStoreScreen(vm)
+
+        Screen.CourierHome -> CourierHomeScreen(vm)
+        Screen.CourierAvailable -> CourierAvailableScreen(vm)
+        Screen.CourierActive -> CourierActiveScreen(vm)
+        Screen.CourierEarnings -> CourierEarningsScreen(vm)
+        Screen.CourierAccount -> CourierAccountScreen(vm)
+        Screen.CourierDocuments -> CourierDocumentsScreen(vm)
+
+        Screen.Notifications -> NotificationsScreen(vm)
+        Screen.Support -> SupportScreen(vm)
+    }
+}

@@ -1,0 +1,78 @@
+:root {
+  /* 1. Cobalt Velvet */
+  --color-primary-velvet: #0D2B88;
+  --color-primary-sheen: #386BFF;
+  --color-primary-deep: #071852;
+  --gradient-velvet-primary: radial-gradient(
+    circle at 25% 15%,
+    rgba(56, 107, 255, 0.55) 0%,
+    rgba(13, 43, 136, 0.92) 55%,
+    #071852 100%
+  );
+
+  /* 2. Aqua Glassmorphism */
+  --color-aqua-accent: #38BDF8;
+  --color-aqua-cyan: #06B6D4;
+  --color-aqua-glow: #7DD3FC;
+  --glass-card-bg: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(56, 189, 248, 0.18) 100%
+  );
+  --glass-bottom-bar-bg: rgba(6, 182, 212, 0.15);
+  --glass-border-light: rgba(255, 255, 255, 0.65);
+  --glass-border-aqua: rgba(125, 211, 252, 0.35);
+
+  /* 3. Screen backgrounds */
+  --bg-screen-top: #F4F8FB;
+  --bg-screen-bottom: #E0F2FE;
+  --gradient-screen-bg: linear-gradient(180deg, #F4F8FB 0%, #E0F2FE 100%);
+
+  /* 4. Typography and icons */
+  --text-primary: #091540;
+  --text-secondary: #475569;
+  --text-on-velvet: #FFFFFF;
+  --icon-inactive: #64748B;
+
+  /* 5. Effects */
+  --blur-header: 15px;
+  --blur-card: 14px;
+  --blur-bottom-bar: 20px;
+  --shadow-velvet: 0 10px 25px rgba(7, 25, 84, 0.25);
+  --shadow-glass-card: 0 8px 24px rgba(13, 43, 136, 0.08);
+
+  /* Semantic aliases for app components */
+  --color-primary: var(--color-primary-velvet);
+  --color-primary-pressed: var(--color-primary-deep);
+  --color-accent: var(--color-aqua-accent);
+  --color-link: var(--color-primary-sheen);
+  --color-success: #176B52;
+  --color-warning: #9A5A00;
+  --color-error: #B42318;
+  --surface-card: var(--glass-card-bg);
+  --surface-screen: var(--gradient-screen-bg);
+  --border-card: var(--glass-border-aqua);
+}
+
+/* Base application theme */
+html, body {
+  background: var(--gradient-screen-bg);
+  color: var(--text-primary);
+  font-family: "Cairo", sans-serif;
+  font-weight: 600;
+}
+
+/* Feature headers and highlighted cards */
+.velvet-surface {
+  color: var(--text-on-velvet);
+  background: var(--gradient-velvet-primary);
+  box-shadow: var(--shadow-velvet);
+}
+
+.glass-card {
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-border-aqua);
+  backdrop-filter: blur(var(--blur-card));
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  box-shadow: var(--shadow-glass-card);
+}

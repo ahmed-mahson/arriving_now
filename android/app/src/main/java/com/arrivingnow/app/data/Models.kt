@@ -1,0 +1,87 @@
+package com.arrivingnow.app.data
+
+import java.util.Locale
+
+/** أسماء الأدوار ثابتة في كل الشاشات. */
+enum class UserRole(val label: String) {
+    Merchant("صاحب متجر أو مطعم"),
+    Courier("مندوب توصيل"),
+}
+
+enum class OrderStatus(val label: String) {
+    New("جديد"),
+    Preparing("قيد التجهيز"),
+    OnWay("في الطريق"),
+    Done("تم التسليم"),
+}
+
+enum class PaymentChannel(val label: String) {
+    Cash("نقدًا عند الاستلام"),
+    Wallet("محفظة إلكترونية"),
+}
+
+data class DemoOrder(
+    val id: String,
+    val title: String,
+    val customer: String,
+    val phone: String,
+    val address: String,
+    val itemsCount: Int,
+    val itemsTotal: Double,
+    val deliveryFee: Double,
+    val distanceKm: Double,
+    val status: OrderStatus,
+    val note: String = "",
+    val courier: String = "عبدالله السالم",
+    val paymentChannel: PaymentChannel = PaymentChannel.Cash,
+    val settled: Boolean = false,
+) {
+    val total: Double get() = itemsTotal + deliveryFee
+}
+
+data class MenuItem(
+    val id: String,
+    val name: String,
+    val price: Double,
+    val category: String,
+    val description: String,
+    val available: Boolean,
+)
+
+data class Offer(
+    val id: String,
+    val title: String,
+    val description: String,
+    val active: Boolean,
+)
+
+data class AppNotification(
+    val id: String,
+    val title: String,
+    val text: String,
+    val time: String,
+    val kind: NotificationKind,
+    val read: Boolean = false,
+)
+
+enum class NotificationKind { NewOrder, OnTheWay, Delivered, Info }
+
+data class CourierDocument(
+    val id: String,
+    val name: String,
+    val hint: String,
+    val verified: Boolean,
+)
+
+data class DeliveryOpportunity(
+    val id: String,
+    val from: String,
+    val to: String,
+    val fee: Double,
+    val distanceKm: Double,
+    val minutes: Int,
+    val items: String,
+)
+
+fun Double.money(): String =
+    String.format(Locale.US, "%,.2f", this).trimEnd('0').trimEnd('.')

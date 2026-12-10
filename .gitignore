@@ -1,0 +1,17 @@
+# Android / Gradle
+android/.gradle/
+android/**/build/
+android/local.properties
+**/.idea/
+*.iml
+.DS_Store
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated previews
+prototype/logo_*preview*.png
+prototype/layers_preview.png
+prototype/ic_launcher_*.png
+prototype/logo_transparent_test.png

@@ -1,0 +1,15 @@
+<slide id="cover">
+  <background color="deep"/>
+  <image x="0" y="0" width="1280" height="720" src="/home/ubuntu/manus-slides/deck-mxghmrgk-4116c4cd/assets/generated/cover-bg-ad746b8a64d3.webp" fit="cover" flip-h="true"/>
+  <image x="1055" y="62" width="130" height="130" src="/home/ubuntu/arriving_now_logo_cobalt_velvet.png" fit="contain"/>
+  <text x="560" y="250" width="660" height="110" font="display" color="white" align="right" line-height="1.1">
+    <p><strong>واصل الآن</strong></p>
+  </text>
+  <text x="560" y="372" width="660" height="50" font="heading" size="30" color="glow" align="right" line-height="1.3">
+    <p>الهوية البصرية وتجربة التطبيق</p>
+  </text>
+  <shape type="line" x="1070" y="452" width="150" height="0" stroke="aqua" stroke-width="4"/>
+  <text x="560" y="486" width="660" height="80" font="caption" size="17" color="white" align="right" line-height="1.7">
+    <p>دليل العلامة، شاشات الدخول، لوحة صاحب المتجر، وتتبّع الطلب المباشر</p>
+  </text>
+</slide>
