@@ -1,10 +1,14 @@
 # Android / Gradle
 android/.gradle/
+android/.kotlin/
 android/**/build/
 android/local.properties
 **/.idea/
 *.iml
 .DS_Store
+
+# Local design source (kept on disk, not in the repository)
+them new/
 
 # Python cache
 __pycache__/

@@ -121,7 +121,7 @@ class AppViewModel : ViewModel() {
         openRoot(Screen.RoleSelection)
     }
 
-    fun setCountryCode(value: String) {
+    fun changeCountryCode(value: String) {
         countryCode = value
     }
 
@@ -178,40 +178,12 @@ class AppViewModel : ViewModel() {
         private set
     var selectedOrderId by mutableStateOf<String?>(DemoData.orders.firstOrNull()?.id)
         private set
-    var menuItems by mutableStateOf(DemoData.menu)
-        private set
-    var offers by mutableStateOf(DemoData.offers)
-        private set
-    var opportunities by mutableStateOf(DemoData.opportunities)
-        private set
-    var documents by mutableStateOf(DemoData.documents)
-        private set
-    var notifications by mutableStateOf(DemoData.notifications)
-        private set
     var activeDeliveryId by mutableStateOf<String?>(null)
         private set
 
     fun selectOrder(id: String) { selectedOrderId = id; navigate(Screen.MerchantOrderDetail) }
     fun selectedOrder(): DemoOrder? = selectedOrderId?.let { orderById(it) } ?: orders.firstOrNull()
     fun openTracking(id: String) { selectedOrderId = id; navigate(Screen.MerchantTrack) }
-    fun unreadNotifications(): Int = notifications.count { !it.read }
-    fun markNotificationsRead() { notifications = notifications.map { it.copy(read = true) } }
-    fun toggleMenuItem(id: String) { menuItems = menuItems.map { if (it.id == id) it.copy(available = !it.available) else it } }
-    fun toggleOffer(id: String) { offers = offers.map { if (it.id == id) it.copy(active = !it.active) else it } }
-    fun acceptOpportunity(id: String) {
-        val opp = opportunities.firstOrNull { it.id == id } ?: return
-        val newOrder = DemoOrder(
-            id = opp.id, title = opp.title, customer = "عميل واصل الآن", phone = "+967 777 000 000",
-            address = opp.dropoff, itemsCount = 1, itemsTotal = opp.earnings * 4, deliveryFee = opp.earnings / 1.2,
-            distanceKm = opp.distanceKm, status = OrderStatus.Preparing, note = opp.note, courier = "عبدالله السالم"
-        )
-        if (orders.none { it.id == id }) orders = listOf(newOrder) + orders
-        opportunities = opportunities.filterNot { it.id == id }
-        activeDeliveryId = id
-        selectedOrderId = id
-        notify("تم قبول العرض #$id")
-        navigate(Screen.CourierActive)
-    }
     fun activeDelivery(): DemoOrder? = activeDeliveryId?.let { orderById(it) } ?: orders.firstOrNull { it.status == OrderStatus.OnWay || it.status == OrderStatus.Preparing }
     fun markPickedUp() {
         val o = activeDelivery() ?: return
@@ -226,46 +198,13 @@ class AppViewModel : ViewModel() {
         activeDeliveryId = null
         notify("تم تسليم الطلب #${o.id}")
     }
-    fun addPaymentMethod(ownerId: String, provider: String, account: String, holder: String) {
-        if (provider.isBlank() || account.isBlank() || holder.isBlank()) { notify("أكمل بيانات المحفظة"); return }
-        val id = "pm-${System.currentTimeMillis()}"
-        val first = paymentMethods.none { it.ownerId == ownerId }
-        paymentMethods = paymentMethods + PaymentMethod(id, ownerId, provider, account, holder, isDefault = first)
-        notify("تمت إضافة المحفظة")
-    }
-    fun setDefaultPaymentMethod(ownerId: String, id: String) {
-        paymentMethods = paymentMethods.map { if (it.ownerId == ownerId) it.copy(isDefault = it.id == id) else it }
-        notify("تم تعيين المحفظة الافتراضية")
-    }
-    fun deletePaymentMethod(id: String) {
-        paymentMethods = paymentMethods.filterNot { it.id == id }
-        notify("تم حذف المحفظة")
-    }
-    fun requestWithdraw(amount: Double) {
-        val w = currentWallet()
-        if (amount <= 0) { notify("أدخل مبلغًا صحيحًا"); return }
-        if (amount > w.balance) { notify("الرصيد غير كافٍ"); return }
-        applyWalletDelta(w.id, -amount)
-        addLedger(w.id, null, -amount, "طلب سحب إلى المحفظة الخارجية")
-        notify("تم تسجيل طلب السحب")
-    }
-    fun topUpDriver(amount: Double) {
-        if (amount <= 0) { notify("أدخل مبلغًا صحيحًا"); return }
-        applyWalletDelta(driverWallet.id, amount)
-        addLedger(driverWallet.id, null, amount, "شحن رصيد المحفظة (تأكيد يدوي)")
-        notify("تم شحن رصيد المندوب")
-    }
-    fun updateCommission(merchantRate: Double, driverRate: Double) {
-        commission = commission.copy(merchantRate = merchantRate.coerceIn(0.0, 0.5), driverRate = driverRate.coerceIn(0.0, 0.5))
-        notify("تم حفظ إعدادات العمولة")
-    }
     var merchantFilter by mutableStateOf<OrderStatus?>(null)
         private set
     private var nextOrderNumber = 1046
 
     fun orderById(id: String): DemoOrder? = orders.firstOrNull { it.id == id }
 
-    fun setMerchantFilter(status: OrderStatus?) {
+    fun filterMerchantOrders(status: OrderStatus?) {
         merchantFilter = status
     }
 
@@ -585,7 +524,7 @@ class AppViewModel : ViewModel() {
     var reportPeriod by mutableStateOf(Period.Week)
         private set
 
-    fun setReportPeriod(period: Period) {
+    fun chooseReportPeriod(period: Period) {
         reportPeriod = period
     }
 
@@ -610,7 +549,7 @@ class AppViewModel : ViewModel() {
         notify(if (courierOnline) "أنت متاح لاستلام الطلبات" else "تم الإيقاف المؤقت")
     }
 
-    fun setCourierSort(sort: CourierSort) {
+    fun chooseCourierSort(sort: CourierSort) {
         courierSort = sort
     }
 
@@ -626,7 +565,24 @@ class AppViewModel : ViewModel() {
             return false
         }
         val opportunity = opportunities.firstOrNull { it.id == id } ?: return false
+        val newOrder = DemoOrder(
+            id = opportunity.id,
+            title = opportunity.title,
+            customer = "عميل واصل الآن",
+            phone = "+967 777 000 000",
+            address = opportunity.dropoff,
+            itemsCount = 1,
+            itemsTotal = opportunity.earnings * 4,
+            deliveryFee = opportunity.earnings / 1.2,
+            distanceKm = opportunity.distanceKm,
+            status = OrderStatus.Preparing,
+            note = opportunity.note,
+            courier = "عبدالله السالم",
+        )
+        if (orders.none { it.id == id }) orders = listOf(newOrder) + orders
         opportunities = opportunities.filterNot { it.id == id }
+        activeDeliveryId = id
+        selectedOrderId = id
         hasActiveDelivery = true
         activeStage = 0
         navigate(Screen.CourierActive)
@@ -654,7 +610,7 @@ class AppViewModel : ViewModel() {
         notify("أحسنت! تم إنهاء التوصيل وإضافة الأجر")
     }
 
-    fun setEarningsPeriod(period: Period) {
+    fun chooseEarningsPeriod(period: Period) {
         earningsPeriod = period
     }
 
@@ -685,4 +641,27 @@ class AppViewModel : ViewModel() {
     }
 
     fun unreadNotifications(): Int = notifications.count { !it.read }
+
+    // ---------------------------------------------------------------- الإدارة
+    var adminLoggedIn by mutableStateOf(false)
+        private set
+
+    /** حساب مدير النظام المحلي (يُربط لاحقًا بـ Supabase Auth). */
+    fun adminLogin(username: String, password: String): Boolean {
+        val ok = username.trim() == "احمد محسون" && password.trim() == "771421919"
+        if (!ok) {
+            notify("بيانات مدير النظام غير صحيحة")
+            return false
+        }
+        adminLoggedIn = true
+        openRoot(Screen.AdminHome)
+        notify("مرحبًا بك مدير النظام")
+        return true
+    }
+
+    fun adminLogout() {
+        adminLoggedIn = false
+        openRoot(Screen.RoleSelection)
+        notify("تم خروج مدير النظام")
+    }
 }

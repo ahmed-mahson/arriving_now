@@ -81,7 +81,15 @@ data class DeliveryOpportunity(
     val distanceKm: Double,
     val minutes: Int,
     val items: String,
-)
+) {
+    // أسماء عرض مختصرة تستخدمها الشاشات
+    val title: String get() = from
+    val pickup: String get() = from
+    val dropoff: String get() = to
+    val earnings: Double get() = fee
+    val etaMinutes: Int get() = minutes
+    val note: String get() = items
+}
 
 fun Double.money(): String =
     String.format(Locale.US, "%,.2f", this).trimEnd('0').trimEnd('.')

@@ -139,7 +139,7 @@ fun MerchantOrdersScreen(vm: AppViewModel) {
     val selected = tabs.indexOf(vm.merchantFilter).coerceAtLeast(0)
     ScreenColumn(bottomBar = { BottomNav(UserRole.Merchant, 1) { vm.navigate(it) } }) {
         AppTopBar("الطلبات", "إدارة ومتابعة الطلبات", onBack = { vm.goBack() }, onNotifications = { vm.navigate(Screen.Notifications) })
-        FilterTabs(labels, selected, onSelect = { vm.setMerchantFilter(tabs[it]) })
+        FilterTabs(labels, selected, onSelect = { vm.filterMerchantOrders(tabs[it]) })
         Spacer(Modifier.height(14.dp))
         val list = vm.filteredOrders()
         if (list.isEmpty()) {
@@ -183,8 +183,8 @@ fun MerchantOrderDetailScreen(vm: AppViewModel) {
         }
         SectionTitle("العمولة والتسوية (نموذج مزدوج)")
         GlassCard {
-            InfoRow("عمولة المنصة من المتجر (${(vm.commission.merchantRate * 100).toInt()}%)", "${settlement.merchantCommission.money()} ر.س")
-            InfoRow("عمولة المنصة من المندوب (${(vm.commission.driverRate * 100).toInt()}%)", "${settlement.driverCommission.money()} ر.س")
+            InfoRow("عمولة المنصة من المتجر (${(vm.commission.merchantRate * 100).toInt()}%)", "${settlement.adminFromMerchant.money()} ر.س")
+            InfoRow("عمولة المنصة من المندوب (${(vm.commission.driverRate * 100).toInt()}%)", "${settlement.adminFromDriver.money()} ر.س")
             InfoRow("إجمالي عمولة المنصة", "${settlement.adminTotal.money()} ر.س", valueColor = Velvet)
             InfoRow("صافي المتجر", "${settlement.merchantNet.money()} ر.س", valueColor = Success)
             InfoRow("صافي المندوب", "${settlement.driverNet.money()} ر.س", valueColor = Success)
@@ -248,7 +248,7 @@ fun MerchantTrackScreen(vm: AppViewModel) {
 fun MerchantMenuScreen(vm: AppViewModel) {
     ScreenColumn {
         AppTopBar("القائمة", "إدارة أصناف المتجر", onBack = { vm.goBack() })
-        vm.menuItems.forEach { item ->
+        vm.menu.forEach { item ->
             GlassCard(padding = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(WaterMist), contentAlignment = Alignment.Center) {
@@ -285,7 +285,7 @@ fun MerchantOffersScreen(vm: AppViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(offer.title, style = MaterialTheme.typography.titleSmall, color = Ink)
                         Spacer(Modifier.height(4.dp))
-                        Text(offer.subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(offer.description, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         Spacer(Modifier.height(6.dp))
                         Text(if (offer.active) "نشط" else "متوقف", style = MaterialTheme.typography.labelSmall, color = if (offer.active) Success else Warning)
                     }

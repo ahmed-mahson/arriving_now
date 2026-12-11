@@ -87,7 +87,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
             LabeledField("عمولة المندوب % من التوصيل", driverRate, { driverRate = it.filter { c -> c.isDigit() } }, placeholder = "20")
             Spacer(Modifier.height(10.dp))
             PrimaryButton("حفظ إعدادات العمولة", onClick = {
-                vm.updateCommission((merchantRate.toDoubleOrNull() ?: 15.0) / 100.0, (driverRate.toDoubleOrNull() ?: 20.0) / 100.0)
+                vm.setCommission((merchantRate.toDoubleOrNull() ?: 15.0) / 100.0, (driverRate.toDoubleOrNull() ?: 20.0) / 100.0)
             })
         }
         SectionTitle("طرق الاستلام / المحافظ الخارجية")
@@ -103,7 +103,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
                         Text("${m.accountNumber} · ${m.holderName}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         if (m.isDefault) Text("الافتراضية", style = MaterialTheme.typography.labelSmall, color = Success)
                     }
-                    if (!m.isDefault) GhostButton("تعيين", onClick = { vm.setDefaultPaymentMethod("merchant", m.id) })
+                    if (!m.isDefault) GhostButton("تعيين", onClick = { vm.setDefaultPaymentMethod(m.id) })
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -118,7 +118,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
             LabeledField("اسم المالك", holder, { holder = it }, placeholder = "الاسم الكامل")
             Spacer(Modifier.height(10.dp))
             SecondaryButton("إضافة المحفظة", onClick = {
-                vm.addPaymentMethod("merchant", provider, account, holder)
+                vm.addPaymentMethod(provider, account, holder, makeDefault = false)
                 account = ""
             }, icon = AppIcons.add)
         }
@@ -126,7 +126,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
         GlassCard {
             LabeledField("مبلغ السحب (ر.س)", withdraw, { withdraw = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "500")
             Spacer(Modifier.height(10.dp))
-            PrimaryButton("طلب سحب", onClick = { vm.requestWithdraw(withdraw.toDoubleOrNull() ?: 0.0); withdraw = "" })
+            PrimaryButton("طلب سحب", onClick = { vm.withdraw(vm.merchantWallet.id, withdraw.toDoubleOrNull() ?: 0.0, "المحفظة الافتراضية"); withdraw = "" })
         }
         SectionTitle("سجل العمليات")
         val entries = vm.ledgerFor(wallet.id)
@@ -150,7 +150,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
 fun MerchantReportsScreen(vm: AppViewModel) {
     val done = vm.orders.filter { it.status == com.arrivingnow.app.data.OrderStatus.Done }
     val total = done.sumOf { it.itemsTotal }
-    val commission = done.sumOf { vm.settlementFor(it).merchantCommission }
+    val commission = done.sumOf { vm.settlementFor(it).adminFromMerchant }
     ScreenColumn(bottomBar = { BottomNav(UserRole.Merchant, 2) { vm.navigate(it) } }) {
         AppTopBar("التقارير", "ملخص أداء المتجر", onBack = { vm.goBack() })
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

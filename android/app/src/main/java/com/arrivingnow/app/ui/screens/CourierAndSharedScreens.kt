@@ -243,7 +243,7 @@ fun CourierEarningsScreen(vm: AppViewModel) {
                         Text("${m.accountNumber} · ${m.holderName}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         if (m.isDefault) Text("الافتراضية", style = MaterialTheme.typography.labelSmall, color = Success)
                     }
-                    if (!m.isDefault) GhostButton("تعيين", onClick = { vm.setDefaultPaymentMethod("courier", m.id) })
+                    if (!m.isDefault) GhostButton("تعيين", onClick = { vm.setDefaultPaymentMethod(m.id) })
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -257,13 +257,13 @@ fun CourierEarningsScreen(vm: AppViewModel) {
             Spacer(Modifier.height(8.dp))
             LabeledField("اسم المالك", holder, { holder = it })
             Spacer(Modifier.height(10.dp))
-            SecondaryButton("إضافة", onClick = { vm.addPaymentMethod("courier", provider, account, holder); account = "" }, icon = AppIcons.add)
+            SecondaryButton("إضافة", onClick = { vm.addPaymentMethod(provider, account, holder, makeDefault = false); account = "" }, icon = AppIcons.add)
         }
         SectionTitle("سحب الأرباح")
         GlassCard {
             LabeledField("مبلغ السحب (ر.س)", withdraw, { withdraw = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "200")
             Spacer(Modifier.height(10.dp))
-            PrimaryButton("طلب سحب", onClick = { vm.requestWithdraw(withdraw.toDoubleOrNull() ?: 0.0); withdraw = "" })
+            PrimaryButton("طلب سحب", onClick = { vm.withdraw(vm.driverWallet.id, withdraw.toDoubleOrNull() ?: 0.0, "المحفظة الافتراضية"); withdraw = "" })
         }
         SectionTitle("سجل المحفظة")
         val entries = vm.ledgerFor(wallet.id)
@@ -326,8 +326,8 @@ fun CourierDocumentsScreen(vm: AppViewModel) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(doc.title, style = MaterialTheme.typography.titleSmall, color = Ink)
-                        Text(doc.status, style = MaterialTheme.typography.bodySmall, color = if (doc.verified) Success else Warning)
+                        Text(doc.name, style = MaterialTheme.typography.titleSmall, color = Ink)
+                        Text(doc.hint, style = MaterialTheme.typography.bodySmall, color = if (doc.verified) Success else Warning)
                     }
                     Icon(if (doc.verified) AppIcons.checkCircle else AppIcons.pending, null, tint = if (doc.verified) Success else Warning)
                 }
@@ -342,7 +342,7 @@ fun CourierDocumentsScreen(vm: AppViewModel) {
 fun NotificationsScreen(vm: AppViewModel) {
     ScreenColumn {
         AppTopBar("الإشعارات", "آخر التحديثات", onBack = { vm.goBack() })
-        GhostButton("تحديد الكل كمقروء", onClick = { vm.markNotificationsRead() })
+        GhostButton("تحديد الكل كمقروء", onClick = { vm.markAllNotificationsRead() })
         Spacer(Modifier.height(12.dp))
         vm.notifications.forEach { n ->
             GlassCard(padding = 14.dp) {
@@ -352,7 +352,7 @@ fun NotificationsScreen(vm: AppViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(n.title, style = MaterialTheme.typography.titleSmall, color = Ink)
                         Spacer(Modifier.height(2.dp))
-                        Text(n.body, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(n.text, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         Spacer(Modifier.height(4.dp))
                         Text(n.time, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     }

@@ -1,6 +1,5 @@
 package com.arrivingnow.app.ui.screens
 
-import android.media.MediaPlayer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,21 +42,26 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -96,185 +101,83 @@ import com.arrivingnow.app.ui.theme.WaterMist
 import com.arrivingnow.app.ui.theme.velvetBrush
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 // ================================================================== الشاشة الافتتاحية المتحركة
 
 @Composable
 fun SplashScreen(vm: AppViewModel) {
     val context = LocalContext.current
-    val mediaPlayer = remember {
-        try {
-            MediaPlayer.create(context, R.raw.arriving_now_intro)?.apply {
-                setVolume(1f, 1f)
-                isLooping = false
+    val movie = remember {
+        runCatching {
+            context.resources.openRawResource(R.raw.arriving_now_logo_animation).use {
+                android.graphics.Movie.decodeStream(it)
             }
-        } catch (_: Throwable) {
-            null
-        }
+        }.getOrNull()
     }
-    DisposableEffect(Unit) {
-        mediaPlayer?.start()
-        onDispose {
-            runCatching { mediaPlayer?.stop() }
-            runCatching { mediaPlayer?.release() }
+    var timeMs by remember { mutableLongStateOf(0L) }
+    val duration = movie?.duration()?.toLong()?.takeIf { it > 0 } ?: 5150L
+
+    LaunchedEffect(movie) {
+        val startedAt = withFrameMillis { it }
+        while (true) {
+            withFrameMillis { now ->
+                timeMs = (now - startedAt).coerceAtMost(duration)
+            }
+            if (timeMs >= duration) break
         }
-    }
-
-    // 0-1s: الدبوس يسقط مع ارتداد + الغطاء يرتفع قليلاً (حركة الرمز كاملة)
-    val dropY = remember { Animatable(-320f) }
-    val dropScale = remember { Animatable(0.78f) }
-    // 1-2s: انزلاق سريع من اليسار لليمين (إحساس وصول الدراجة)
-    val slideX = remember { Animatable(-90f) }
-    val symbolAlpha = remember { Animatable(0f) }
-    // 2-3s: خطوط السرعة
-    val speed = remember { Animatable(0f) }
-    // 3-4s: النص
-    val textY = remember { Animatable(56f) }
-    val textAlpha = remember { Animatable(0f) }
-    val englishAlpha = remember { Animatable(0f) }
-
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(animation = tween(900, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-        label = "pulseValue",
-    )
-    val tilt by rememberInfiniteTransition(label = "tilt").animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(animation = tween(3200, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-        label = "tiltValue",
-    )
-
-    LaunchedEffect(Unit) {
-        // 0.0 - 1.0: سقوط الدبوس مع ارتداد
-        launch { symbolAlpha.animateTo(1f, tween(220)) }
-        launch { dropScale.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
-        dropY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
-        // 1.0 - 2.0: انزلاق من اليسار لليمين بسرعة
-        slideX.animateTo(0f, tween(650, easing = FastOutSlowInEasing))
-        // 2.0 - 3.0: خطوط السرعة تنزلق وتنبض
-        speed.animateTo(1f, tween(900, easing = LinearEasing))
-        // 3.0 - 4.0: "واصل الآن" يصعد ثم "Arriving Now" يظهر
-        launch { textY.animateTo(0f, tween(600, easing = FastOutSlowInEasing)) }
-        textAlpha.animateTo(1f, tween(500))
-        delay(280)
-        englishAlpha.animateTo(1f, tween(500))
-        delay(900)
+        delay(120)
         vm.finishSplash()
     }
 
-    Box(
-        Modifier.fillMaxSize().background(velvetBrush()),
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(Modifier.fillMaxSize().background(velvetBrush())) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(AquaAccent.copy(alpha = 0.22f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.42f),
-                    radius = size.minDimension * 0.55f,
-                ),
-                radius = size.minDimension * 0.55f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.42f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(Color.White.copy(alpha = 0.08f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.44f),
-                    radius = size.minDimension * 0.28f,
-                ),
-                radius = size.minDimension * 0.28f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.44f),
-            )
+            val gif = movie ?: return@Canvas
+            gif.setTime((timeMs % duration).toInt())
+            val factor = max(size.width / gif.width(), size.height / gif.height())
+            val dx = (size.width - gif.width() * factor) / 2f
+            val dy = (size.height - gif.height() * factor) / 2f
+            withTransform({
+                translate(dx, dy)
+                scale(factor, factor, pivot = Offset.Zero)
+            }) {
+                gif.draw(drawContext.canvas.nativeCanvas, 0f, 0f)
+            }
         }
+        SplashFooter(Modifier.align(Alignment.BottomCenter))
+    }
+}
 
-        TextButton(
-            onClick = { vm.finishSplash() },
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 14.dp),
-        ) { Text("تخطي", color = Color.White.copy(alpha = 0.75f)) }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(320.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            listOf(AquaAccent.copy(alpha = 0.28f + 0.22f * speed.value), Color.White.copy(alpha = 0.10f), Color.Transparent),
-                        ),
-                        radius = size.minDimension / 2.05f,
-                    )
-                }
-
-                // خطوط السرعة (2-3 ثوانٍ)
-                Canvas(Modifier.align(Alignment.CenterStart).offset(x = 6.dp, y = 18.dp).size(width = 130.dp, height = 90.dp)) {
-                    val a = speed.value
-                    val w = size.width
-                    val h = size.height
-                    val pulseA = (0.65f + 0.35f * pulse).coerceIn(0f, 1f)
-                    val startX = (1f - a) * -40f
-                    listOf(Triple(0.28f, 0.58f, 0.85f), Triple(0.48f, 0.82f, 1f), Triple(0.68f, 0.46f, 0.72f)).forEach { (yy, len, alpha) ->
-                        drawLine(
-                            color = AquaGlow.copy(alpha = a * alpha * pulseA),
-                            start = androidx.compose.ui.geometry.Offset(startX, h * yy),
-                            end = androidx.compose.ui.geometry.Offset(startX + w * len, h * yy),
-                            strokeWidth = 10f,
-                            cap = StrokeCap.Round,
-                        )
-                    }
-                    drawCircle(color = AquaGlow.copy(alpha = a), radius = 7f, center = androidx.compose.ui.geometry.Offset(startX + w * 0.18f, h * 0.84f))
-                }
-
-                // الشعار بدون خلفية + توهج أبيض خفيف لإبرازه
-                Box(
-                    Modifier.graphicsLayer {
-                        translationY = dropY.value.dp.toPx()
-                        translationX = slideX.value.dp.toPx()
-                        scaleX = dropScale.value
-                        scaleY = dropScale.value
-                        rotationY = tilt * 8f
-                        rotationX = -tilt * 3f
-                        cameraDistance = 14f * density
-                        alpha = symbolAlpha.value
-                    },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.logo_mark),
-                        contentDescription = null,
-                        modifier = Modifier.size(250.dp).blur(26.dp).alpha(0.55f),
-                        contentScale = ContentScale.Fit,
-                    )
-                    Image(
-                        painter = painterResource(R.drawable.logo_mark),
-                        contentDescription = null,
-                        modifier = Modifier.size(250.dp).graphicsLayer { scaleX = 1.03f; scaleY = 1.03f }.alpha(0.20f),
-                        contentScale = ContentScale.Fit,
-                    )
-                    Image(
-                        painter = painterResource(R.drawable.logo_mark),
-                        contentDescription = "شعار واصل الآن",
-                        modifier = Modifier.size(250.dp),
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.graphicsLayer {
-                    translationY = textY.value.dp.toPx()
-                    alpha = textAlpha.value
-                },
+@Composable
+private fun SplashFooter(modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "تصميم وبرمجة م/احمد حسين محسون",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.9f),
+        )
+        Spacer(Modifier.height(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Text(
+                "رقم الجوال ",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Text("734840710", style = MaterialTheme.typography.labelSmall, color = AquaGlow)
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier.size(14.dp).clip(CircleShape).background(Success.copy(alpha = 0.92f)),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("واصل الآن", style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.W800)
-                Spacer(Modifier.height(4.dp))
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text("ARRIVING NOW", style = MaterialTheme.typography.labelLarge, color = AquaGlow, letterSpacing = 5.sp, modifier = Modifier.alpha(englishAlpha.value))
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("طلباتك من مكان واحد.", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.78f))
+                Icon(AppIcons.phone, contentDescription = "واتساب", tint = Color.White, modifier = Modifier.size(9.dp))
             }
+            Spacer(Modifier.width(4.dp))
+            Text("771421919", style = MaterialTheme.typography.labelSmall, color = AquaGlow)
+            Spacer(Modifier.width(10.dp))
+            Icon(AppIcons.send, contentDescription = "تليجرام", tint = AquaGlow, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -324,7 +227,7 @@ fun OnboardingScreen(vm: AppViewModel) {
                     )
                 }
                 Image(
-                    painter = painterResource(R.drawable.logo_symbol),
+                    painter = painterResource(R.drawable.arriving_now_logo),
                     contentDescription = null,
                     modifier = Modifier.size(150.dp),
                     contentScale = ContentScale.Fit,
@@ -529,7 +432,7 @@ fun LoginScreen(vm: AppViewModel) {
                 vm.clearPhoneError()
             },
             countryCode = vm.countryCode,
-            onCountryCodeChange = { vm.setCountryCode(it) },
+            onCountryCodeChange = { vm.changeCountryCode(it) },
             isError = vm.phoneError,
         )
 
@@ -562,6 +465,32 @@ fun LoginScreen(vm: AppViewModel) {
             Icon(AppIcons.lock, null, tint = TextSecondary, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
             Text("بياناتك محمية وتسجيلك بسيط", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+        }
+        Spacer(Modifier.height(10.dp))
+        var adminOpen by remember { mutableStateOf(false) }
+        var adminUser by remember { mutableStateOf("") }
+        var adminPass by remember { mutableStateOf("") }
+        TextButton(onClick = { adminOpen = !adminOpen }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                if (adminOpen) "إخفاء دخول الإدارة" else "دخول مدير النظام",
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (adminOpen) {
+            GlassCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(AppIcons.person, null, tint = Velvet, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("لوحة الإدارة", style = MaterialTheme.typography.titleSmall, color = Ink)
+                }
+                Spacer(Modifier.height(10.dp))
+                LabeledField("اسم المستخدم", adminUser, { adminUser = it }, placeholder = "احمد محسون")
+                Spacer(Modifier.height(8.dp))
+                LabeledField("كلمة المرور", adminPass, { adminPass = it }, placeholder = "••••••••", password = true)
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton("دخول الإدارة", onClick = { vm.adminLogin(adminUser, adminPass) })
+            }
         }
         Spacer(Modifier.height(18.dp))
     }
@@ -653,11 +582,25 @@ fun OtpScreen(vm: AppViewModel) {
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(20.dp))
-        PrimaryButton(
-            text = "تأكيد الدخول",
-            onClick = { vm.verifyOtp(code) },
-            enabled = code.length == 4,
-        )
+        var verifying by remember { mutableStateOf(false) }
+        LaunchedEffect(verifying) {
+            if (verifying) {
+                delay(900)
+                verifying = false
+                vm.verifyOtp(code)
+            }
+        }
+        if (verifying) {
+            Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 84.dp)
+            }
+        } else {
+            PrimaryButton(
+                text = "تأكيد الدخول",
+                onClick = { if (code.length == 4) verifying = true },
+                enabled = code.length == 4,
+            )
+        }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { vm.resendOtp() }) { Text("إعادة إرسال الرمز", color = Velvet) }

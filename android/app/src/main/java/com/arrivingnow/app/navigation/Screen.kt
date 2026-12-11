@@ -12,8 +12,8 @@ sealed interface Screen {
     // صاحب متجر أو مطعم
     data object MerchantHome : Screen
     data object MerchantOrders : Screen
-    data class MerchantOrderDetail(val id: String) : Screen
-    data class MerchantTrack(val id: String) : Screen
+    data object MerchantOrderDetail : Screen
+    data object MerchantTrack : Screen
     data object MerchantMenu : Screen
     data class MerchantMenuForm(val itemId: String? = null) : Screen
     data object MerchantOffers : Screen
@@ -29,6 +29,9 @@ sealed interface Screen {
     data object CourierEarnings : Screen
     data object CourierAccount : Screen
     data object CourierDocuments : Screen
+
+    // الإدارة
+    data object AdminHome : Screen
 
     // مشتركة
     data object Notifications : Screen

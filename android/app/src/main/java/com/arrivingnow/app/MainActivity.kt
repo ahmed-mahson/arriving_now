@@ -1,5 +1,6 @@
 package com.arrivingnow.app
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -10,10 +11,14 @@ import androidx.compose.material3.Surface
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.arrivingnow.app.navigation.Screen
+import com.arrivingnow.app.ui.screens.AdminHomeScreen
 import com.arrivingnow.app.ui.screens.CourierAccountScreen
 import com.arrivingnow.app.ui.screens.CourierActiveScreen
 import com.arrivingnow.app.ui.screens.CourierAvailableScreen
@@ -61,7 +66,18 @@ fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
     }
     BackHandler(enabled = vm.canGoBack) { vm.goBack() }
 
-    when (val screen = vm.currentScreen) {
+    val current = vm.currentScreen
+    val view = LocalView.current
+    SideEffect {
+        val window = (context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars =
+                current != Screen.Splash && current != Screen.MerchantHome && current != Screen.CourierHome
+            isAppearanceLightNavigationBars = false
+        }
+    }
+
+    when (current) {
         Screen.Splash -> SplashScreen(vm)
         Screen.Onboarding -> OnboardingScreen(vm)
         Screen.RoleSelection -> RoleSelectionScreen(vm)
@@ -88,5 +104,7 @@ fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
 
         Screen.Notifications -> NotificationsScreen(vm)
         Screen.Support -> SupportScreen(vm)
+        Screen.AdminHome -> AdminHomeScreen(vm)
+        else -> Unit
     }
 }

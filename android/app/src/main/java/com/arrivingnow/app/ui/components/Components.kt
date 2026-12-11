@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -104,6 +107,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -194,14 +199,17 @@ fun ScreenColumn(
     bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize().background(ScreenGradient)) {
+    Column(modifier.fillMaxSize().background(ScreenGradient).imePadding()) {
         val contentModifier = if (scrollable) {
             Modifier.weight(1f).verticalScroll(rememberScrollState())
         } else {
             Modifier.weight(1f)
         }
         Column(
-            modifier = contentModifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+            modifier = contentModifier
+                .fillMaxWidth()
+                .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
+                .padding(horizontal = horizontalPadding),
             content = content,
         )
         bottomBar?.invoke()
@@ -215,7 +223,11 @@ fun VelvetHeader(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().background(velvetBrush()).padding(horizontal = 22.dp, vertical = 14.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(velvetBrush())
+            .statusBarsPadding()
+            .padding(horizontal = 22.dp, vertical = 14.dp),
         content = content,
     )
 }
@@ -259,7 +271,7 @@ fun BrandBar(
     light: Boolean = false,
 ) {
     Row(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().statusBarsPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
@@ -303,7 +315,7 @@ fun AppTopBar(
 ) {
     val tint = if (light) Color.White else Ink
     val subTint = if (light) Color.White.copy(alpha = 0.75f) else TextSecondary
-    Row(modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             IconButton(
                 onClick = onBack,
@@ -614,8 +626,8 @@ private data class NavItem(val label: String, val icon: ImageVector, val screen:
 fun BottomNav(
     role: UserRole,
     selectedIndex: Int,
-    onNavigate: (Screen) -> Unit,
     modifier: Modifier = Modifier,
+    onNavigate: (Screen) -> Unit,
 ) {
     val items = if (role == UserRole.Merchant) listOf(
         NavItem("الرئيسية", AppIcons.home, Screen.MerchantHome),
@@ -629,7 +641,11 @@ fun BottomNav(
         NavItem("الأرباح", AppIcons.wallet, Screen.CourierEarnings),
         NavItem("الحساب", AppIcons.person, Screen.CourierAccount),
     )
-    Surface(color = Color.White.copy(alpha = 0.92f), shadowElevation = 14.dp, modifier = modifier.fillMaxWidth()) {
+    Surface(
+        color = Color.White.copy(alpha = 0.92f),
+        shadowElevation = 14.dp,
+        modifier = modifier.fillMaxWidth().navigationBarsPadding(),
+    ) {
         Row(
             Modifier.fillMaxWidth().height(68.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -854,6 +870,7 @@ fun LabeledField(
     keyboardType: KeyboardType = KeyboardType.Text,
     ltr: Boolean = false,
     singleLine: Boolean = true,
+    password: Boolean = false,
 ) {
     Column(modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = Ink, modifier = Modifier.padding(bottom = 7.dp))
@@ -868,7 +885,10 @@ fun LabeledField(
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     textAlign = if (ltr) TextAlign.Left else TextAlign.Start,
                 ),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = keyboardType),
+                visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = if (password) KeyboardType.Password else keyboardType,
+                ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VelvetSheen,
                     unfocusedBorderColor = GlassBorderAqua,
