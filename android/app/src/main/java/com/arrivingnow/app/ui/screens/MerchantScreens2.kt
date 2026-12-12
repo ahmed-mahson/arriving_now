@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.arrivingnow.app.AppViewModel
 import com.arrivingnow.app.data.UserRole
@@ -36,6 +37,7 @@ import com.arrivingnow.app.data.money
 import com.arrivingnow.app.navigation.Screen
 import com.arrivingnow.app.ui.components.AppIcons
 import com.arrivingnow.app.ui.components.AppTopBar
+import com.arrivingnow.app.ui.components.AvatarPicker
 import com.arrivingnow.app.ui.components.BottomNav
 import com.arrivingnow.app.ui.components.EmptyCard
 import com.arrivingnow.app.ui.components.GhostButton
@@ -74,7 +76,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
         AppTopBar("المحفظة والعمولة", "الأرباح، التسوية، وطرق الاستلام", onBack = { vm.goBack() }, onNotifications = { vm.navigate(Screen.Notifications) })
         GlassCard {
             Text("رصيد المتجر المتاح", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-            Text("${wallet.balance.money()} ر.س", style = MaterialTheme.typography.headlineLarge, color = Velvet)
+            Text("${wallet.balance.money()} ر.ي", style = MaterialTheme.typography.headlineLarge, color = Velvet)
             Spacer(Modifier.height(8.dp))
             Text("العمولة الحالية: ${ (vm.commission.merchantRate * 100).toInt() }% من قيمة المنتجات للمنصة.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
@@ -124,7 +126,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
         }
         SectionTitle("سحب الرصيد")
         GlassCard {
-            LabeledField("مبلغ السحب (ر.س)", withdraw, { withdraw = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "500")
+            LabeledField("مبلغ السحب (ر.ي)", withdraw, { withdraw = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "500")
             Spacer(Modifier.height(10.dp))
             PrimaryButton("طلب سحب", onClick = { vm.withdraw(vm.merchantWallet.id, withdraw.toDoubleOrNull() ?: 0.0, "المحفظة الافتراضية"); withdraw = "" })
         }
@@ -137,7 +139,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
                         Text(e.description, style = MaterialTheme.typography.bodyMedium, color = Ink)
                         Text(e.createdAt, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
-                    Text((if (e.amount >= 0) "+" else "") + e.amount.money() + " ر.س", style = MaterialTheme.typography.labelLarge, color = if (e.amount >= 0) Success else ErrorRed)
+                    Text((if (e.amount >= 0) "+" else "") + e.amount.money() + " ر.ي", style = MaterialTheme.typography.labelLarge, color = if (e.amount >= 0) Success else ErrorRed)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -165,7 +167,7 @@ fun MerchantReportsScreen(vm: AppViewModel) {
         SectionTitle("آخر العمليات")
         GlassCard {
             done.take(5).forEach { o ->
-                InfoRow("طلب #${o.id}", "${o.itemsTotal.money()} ر.س", valueColor = Ink)
+                InfoRow("طلب #${o.id}", "${o.itemsTotal.money()} ر.ي", valueColor = Ink)
             }
             if (done.isEmpty()) Text("لا توجد بيانات بعد.", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         }
@@ -179,13 +181,17 @@ fun MerchantAccountScreen(vm: AppViewModel) {
         AppTopBar("الحساب", "إدارة حساب المتجر", onBack = { vm.goBack() })
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(WaterMist), contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.store, null, tint = Velvet)
-                }
+                AvatarPicker(
+                    uriString = vm.merchantAvatarUri,
+                    fallback = AppIcons.store,
+                    onPicked = { vm.setMerchantAvatar(it) },
+                    showButton = false,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("مطعم البيت الشامي", style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text(vm.fullPhone.ifBlank { "+967 777 123 456" }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text("اضغط على الصورة لتغييرها", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
             }
         }
@@ -200,6 +206,51 @@ fun MerchantAccountScreen(vm: AppViewModel) {
         }
         Spacer(Modifier.height(16.dp))
         SecondaryButton("تسجيل الخروج", onClick = { vm.logout() }, icon = AppIcons.logout)
+        Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+fun MenuItemFormScreen(vm: AppViewModel, itemId: String?) {
+    val existing = itemId?.let { id -> vm.menu.firstOrNull { it.id == id } }
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var price by remember { mutableStateOf(existing?.price?.toString() ?: "") }
+    var category by remember { mutableStateOf(existing?.category ?: "") }
+    var description by remember { mutableStateOf(existing?.description ?: "") }
+
+    ScreenColumn {
+        AppTopBar(
+            title = if (existing == null) "إضافة صنف" else "تعديل صنف",
+            subtitle = "بيانات الصنف والسعر",
+            onBack = { vm.goBack() },
+        )
+        GlassCard {
+            LabeledField("اسم الصنف", name, { name = it }, placeholder = "برجر مزدوج")
+            Spacer(Modifier.height(10.dp))
+            LabeledField(
+                "السعر (ر.ي)",
+                price,
+                { price = it.filter { c -> c.isDigit() || c == '.' } },
+                placeholder = "42",
+                keyboardType = KeyboardType.Number,
+            )
+            Spacer(Modifier.height(10.dp))
+            LabeledField("القسم", category, { category = it }, placeholder = "وجبات رئيسية")
+            Spacer(Modifier.height(10.dp))
+            LabeledField("الوصف", description, { description = it }, placeholder = "المكونات والتفاصيل", singleLine = false)
+        }
+        Spacer(Modifier.height(14.dp))
+        PrimaryButton("حفظ الصنف", onClick = {
+            val ok = vm.saveMenuItem(itemId, name, price.toDoubleOrNull() ?: 0.0, category, description)
+            if (ok) vm.goBack()
+        })
+        if (existing != null) {
+            Spacer(Modifier.height(8.dp))
+            GhostButton("حذف الصنف", icon = AppIcons.delete, onClick = {
+                vm.deleteMenuItem(existing.id)
+                vm.goBack()
+            })
+        }
         Spacer(Modifier.height(18.dp))
     }
 }

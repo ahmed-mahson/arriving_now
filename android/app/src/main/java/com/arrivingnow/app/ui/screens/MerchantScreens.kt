@@ -92,14 +92,13 @@ fun MerchantHomeScreen(vm: AppViewModel) {
                     Icon(AppIcons.notifications, null, tint = Color.White)
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KpiCard(newCount.toString(), "طلبات جديدة", Modifier.weight(1f), highlight = true, tag = "اليوم", onClick = { vm.navigate(Screen.MerchantOrders) })
                 KpiCard(activeCount.toString(), "قيد التنفيذ", Modifier.weight(1f), highlight = true, tag = "نشط", onClick = { vm.navigate(Screen.MerchantOrders) })
-                KpiCard(sales.money(), "مبيعات اليوم", Modifier.weight(1f), highlight = true, tag = "ر.س")
+                KpiCard(sales.money(), "مبيعات اليوم", Modifier.weight(1f), highlight = true, tag = "ر.ي")
             }
         }
-        Spacer(Modifier.height(8.dp))
         SectionTitle("إجراءات سريعة")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickAction("القائمة", AppIcons.list, Modifier.weight(1f)) { vm.navigate(Screen.MerchantMenu) }
@@ -177,17 +176,17 @@ fun MerchantOrderDetailScreen(vm: AppViewModel) {
         }
         SectionTitle("ملخص الطلب")
         GlassCard {
-            InfoRow("قيمة الأصناف", "${order.itemsTotal.money()} ر.س")
-            InfoRow("رسوم التوصيل", "${order.deliveryFee.money()} ر.س")
-            InfoRow("الإجمالي للعميل", "${order.total.money()} ر.س", valueColor = Velvet)
+            InfoRow("قيمة الأصناف", "${order.itemsTotal.money()} ر.ي")
+            InfoRow("رسوم التوصيل", "${order.deliveryFee.money()} ر.ي")
+            InfoRow("الإجمالي للعميل", "${order.total.money()} ر.ي", valueColor = Velvet)
         }
         SectionTitle("العمولة والتسوية (نموذج مزدوج)")
         GlassCard {
-            InfoRow("عمولة المنصة من المتجر (${(vm.commission.merchantRate * 100).toInt()}%)", "${settlement.adminFromMerchant.money()} ر.س")
-            InfoRow("عمولة المنصة من المندوب (${(vm.commission.driverRate * 100).toInt()}%)", "${settlement.adminFromDriver.money()} ر.س")
-            InfoRow("إجمالي عمولة المنصة", "${settlement.adminTotal.money()} ر.س", valueColor = Velvet)
-            InfoRow("صافي المتجر", "${settlement.merchantNet.money()} ر.س", valueColor = Success)
-            InfoRow("صافي المندوب", "${settlement.driverNet.money()} ر.س", valueColor = Success)
+            InfoRow("عمولة المنصة من المتجر (${(vm.commission.merchantRate * 100).toInt()}%)", "${settlement.adminFromMerchant.money()} ر.ي")
+            InfoRow("عمولة المنصة من المندوب (${(vm.commission.driverRate * 100).toInt()}%)", "${settlement.adminFromDriver.money()} ر.ي")
+            InfoRow("إجمالي عمولة المنصة", "${settlement.adminTotal.money()} ر.ي", valueColor = Velvet)
+            InfoRow("صافي المتجر", "${settlement.merchantNet.money()} ر.ي", valueColor = Success)
+            InfoRow("صافي المندوب", "${settlement.driverNet.money()} ر.ي", valueColor = Success)
             Spacer(Modifier.height(8.dp))
             Text(
                 if (order.paymentChannel == PaymentChannel.Cash) "نقدًا: المندوب يستلم المبلغ كاملًا وتُخصم عمولة المنصة من محفظته الداخلية."
@@ -249,7 +248,7 @@ fun MerchantMenuScreen(vm: AppViewModel) {
     ScreenColumn {
         AppTopBar("القائمة", "إدارة أصناف المتجر", onBack = { vm.goBack() })
         vm.menu.forEach { item ->
-            GlassCard(padding = 14.dp) {
+            GlassCard(padding = 14.dp, onClick = { vm.navigate(Screen.MerchantMenuForm(item.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(WaterMist), contentAlignment = Alignment.Center) {
                         Icon(AppIcons.restaurant, null, tint = Velvet)
@@ -258,7 +257,7 @@ fun MerchantMenuScreen(vm: AppViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.titleSmall, color = Ink)
                         Text(item.description, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        Text("${item.price.money()} ر.س · ${item.category}", style = MaterialTheme.typography.labelMedium, color = Velvet)
+                        Text("${item.price.money()} ر.ي · ${item.category}", style = MaterialTheme.typography.labelMedium, color = Velvet)
                     }
                     Switch(
                         checked = item.available,
@@ -270,7 +269,7 @@ fun MerchantMenuScreen(vm: AppViewModel) {
             Spacer(Modifier.height(10.dp))
         }
         Spacer(Modifier.height(8.dp))
-        SecondaryButton("إضافة صنف (تجريبي)", onClick = { vm.notify("نموذج إضافة الصنف سيُربط بالواجهة الخلفية") }, icon = AppIcons.add)
+        SecondaryButton("إضافة صنف جديد", onClick = { vm.navigate(Screen.MerchantMenuForm(null)) }, icon = AppIcons.add)
         Spacer(Modifier.height(18.dp))
     }
 }
@@ -294,7 +293,21 @@ fun MerchantOffersScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(10.dp))
         }
-        SecondaryButton("إنشاء عرض جديد (تجريبي)", onClick = { vm.notify("نموذج إنشاء العرض سيُربط لاحقًا") }, icon = AppIcons.add)
+        SectionTitle("إنشاء عرض جديد")
+        GlassCard {
+            var offerTitle by remember { mutableStateOf("") }
+            var offerText by remember { mutableStateOf("") }
+            LabeledField("عنوان العرض", offerTitle, { offerTitle = it }, placeholder = "خصم 20% على الطلبات")
+            Spacer(Modifier.height(8.dp))
+            LabeledField("التفاصيل", offerText, { offerText = it }, placeholder = "ساري حتى نهاية الشهر")
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton("نشر العرض", icon = AppIcons.add, onClick = {
+                if (vm.addOffer(offerTitle, offerText)) {
+                    offerTitle = ""
+                    offerText = ""
+                }
+            })
+        }
         Spacer(Modifier.height(18.dp))
     }
 }

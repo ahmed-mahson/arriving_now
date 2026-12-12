@@ -68,8 +68,8 @@ object DemoData {
     )
 
     val offers = listOf(
-        Offer("o1", "خصم 20% على الطلبات فوق 100 ر.س", "ساري حتى نهاية الشهر", true),
-        Offer("o2", "توصيل مجاني للطلبات فوق 80 ر.س", "كل الأيام من 11 صباحًا حتى 11 مساءً", true),
+        Offer("o1", "خصم 20% على الطلبات فوق 100 ر.ي", "ساري حتى نهاية الشهر", true),
+        Offer("o2", "توصيل مجاني للطلبات فوق 80 ر.ي", "كل الأيام من 11 صباحًا حتى 11 مساءً", true),
         Offer("o3", "عرض نهاية الأسبوع", "انتهى في 12 من الشهر", false),
     )
 
@@ -97,6 +97,7 @@ object DemoData {
         Wallet("wallet-admin", "محفظة المنصة", WalletRole.Admin, balance = 950.0),
         Wallet("wallet-merchant", "مطعم البيت الشامي", WalletRole.Merchant, balance = 1250.0),
         Wallet("wallet-driver", "عبدالله السالم", WalletRole.Driver, balance = 340.0, creditLimit = 10_000.0),
+        Wallet("wallet-customer", "محمد العتيبي", WalletRole.Customer, balance = 500.0),
     )
 
     val paymentMethods = listOf(

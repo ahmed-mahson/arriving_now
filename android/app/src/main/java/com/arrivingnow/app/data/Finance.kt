@@ -9,6 +9,7 @@ enum class WalletRole(val label: String) {
     Admin("محفظة المنصة"),
     Merchant("محفظة المتجر"),
     Driver("محفظة المندوب"),
+    Customer("محفظة العميل"),
 }
 
 /**

@@ -16,7 +16,9 @@ import com.arrivingnow.app.data.LedgerEntry
 import com.arrivingnow.app.data.MenuItem
 import com.arrivingnow.app.data.Offer
 import com.arrivingnow.app.data.OrderStatus
+import com.arrivingnow.app.data.PaymentChannel
 import com.arrivingnow.app.data.PaymentMethod
+import com.arrivingnow.app.data.PendingAccount
 import com.arrivingnow.app.data.Settlement
 import com.arrivingnow.app.data.UserRole
 import com.arrivingnow.app.data.Wallet
@@ -148,8 +150,14 @@ class AppViewModel : ViewModel() {
             return false
         }
         otpError = false
+        val pending = pendingForCurrentPhone()
+        if (pending != null && !pending.approved) {
+            notify("حسابك بانتظار موافقة مدير النظام")
+            return false
+        }
         val target = when (role) {
             UserRole.Courier -> Screen.CourierHome
+            UserRole.Customer -> Screen.CustomerHome
             else -> Screen.MerchantHome
         }
         openRoot(target)
@@ -277,11 +285,13 @@ class AppViewModel : ViewModel() {
     val merchantWallet: Wallet get() = wallets.first { it.role == WalletRole.Merchant }
     val driverWallet: Wallet get() = wallets.first { it.role == WalletRole.Driver }
     val adminWallet: Wallet get() = wallets.first { it.role == WalletRole.Admin }
+    val customerWallet: Wallet get() = wallets.first { it.role == WalletRole.Customer }
 
     fun walletFor(role: WalletRole): Wallet = wallets.first { it.role == role }
 
     fun currentWallet(): Wallet = when (role) {
         UserRole.Courier -> driverWallet
+        UserRole.Customer -> customerWallet
         else -> merchantWallet
     }
 
@@ -291,7 +301,11 @@ class AppViewModel : ViewModel() {
     fun paymentMethodsFor(ownerId: String): List<PaymentMethod> =
         paymentMethods.filter { it.ownerId == ownerId }
 
-    fun ownerId(): String = if (role == UserRole.Courier) "courier" else "merchant"
+    fun ownerId(): String = when (role) {
+        UserRole.Courier -> "courier"
+        UserRole.Customer -> "customer"
+        else -> "merchant"
+    }
 
     fun settlementFor(order: DemoOrder): Settlement =
         FinanceEngine.settlement(order, commission)
@@ -352,7 +366,7 @@ class AppViewModel : ViewModel() {
         }
         applyWalletDelta(walletId, -amount)
         addLedger(walletId, null, -amount, "سحب إلى $destination")
-        notify("تم تقديم طلب سحب ${amount.toInt()} ر.س")
+        notify("تم تقديم طلب سحب ${amount.toInt()} ر.ي")
         return true
     }
 
@@ -363,7 +377,7 @@ class AppViewModel : ViewModel() {
         }
         applyWalletDelta("wallet-driver", amount)
         addLedger("wallet-driver", null, amount, "شحن محفظة المندوب")
-        notify("تم شحن المحفظة بمبلغ ${amount.toInt()} ر.س")
+        notify("تم شحن المحفظة بمبلغ ${amount.toInt()} ر.ي")
         return true
     }
 
@@ -641,6 +655,131 @@ class AppViewModel : ViewModel() {
     }
 
     fun unreadNotifications(): Int = notifications.count { !it.read }
+
+    // ---------------------------------------------------------------- العميل
+    var customerName by mutableStateOf("محمد العتيبي")
+        private set
+    var customerOrders by mutableStateOf(DemoData.orders.take(2))
+        private set
+    var cart by mutableStateOf<Map<String, Int>>(emptyMap())
+        private set
+
+    fun addToCart(item: MenuItem) {
+        cart = cart + (item.id to ((cart[item.id] ?: 0) + 1))
+        notify("تمت إضافة ${item.name} إلى السلة")
+    }
+
+    fun removeFromCart(item: MenuItem) {
+        val qty = cart[item.id] ?: return
+        cart = if (qty <= 1) cart - item.id else cart + (item.id to (qty - 1))
+    }
+
+    fun cartItems(): List<Pair<MenuItem, Int>> =
+        cart.entries.mapNotNull { entry -> menu.firstOrNull { it.id == entry.key }?.let { it to entry.value } }
+
+    fun cartCount(): Int = cart.values.sum()
+
+    fun cartTotal(): Double = cartItems().sumOf { it.first.price * it.second }
+
+    fun checkoutCustomer(): Boolean {
+        if (cart.isEmpty()) {
+            notify("السلة فارغة")
+            return false
+        }
+        val total = cartTotal()
+        val grand = round2(total + 12.0)
+        if (customerWallet.balance < grand) {
+            notify("رصيد المحفظة غير كافٍ، اشحن المحفظة أولًا")
+            return false
+        }
+        val order = DemoOrder(
+            id = (nextOrderNumber++).toString(),
+            title = cartItems().joinToString(" + ") { it.first.name },
+            customer = customerName,
+            phone = fullPhone.ifBlank { "+967 777 000 111" },
+            address = "حي النرجس، مبنى 14، الدور 2",
+            itemsCount = cartCount(),
+            itemsTotal = total,
+            deliveryFee = 12.0,
+            distanceKm = 2.4,
+            status = OrderStatus.New,
+            note = "طلب من التطبيق",
+            paymentChannel = PaymentChannel.Wallet,
+        )
+        orders = listOf(order) + orders
+        customerOrders = listOf(order) + customerOrders
+        applyWalletDelta(customerWallet.id, -grand)
+        addLedger(customerWallet.id, order.id, -grand, "دفع طلب #${order.id}")
+        cart = emptyMap()
+        selectedOrderId = order.id
+        navigate(Screen.CustomerOrders)
+        notify("تم إنشاء الطلب #${order.id}")
+        return true
+    }
+
+    fun topUpCustomer(amount: Double) {
+        if (amount <= 0) {
+            notify("أدخل مبلغًا صحيحًا")
+            return
+        }
+        applyWalletDelta(customerWallet.id, amount)
+        addLedger(customerWallet.id, null, amount, "شحن محفظة العميل")
+        notify("تم شحن المحفظة بمبلغ ${amount.toInt()} ر.ي")
+    }
+
+    // ---------------------------------------------------------------- الحسابات والموافقات
+    var pendingAccounts by mutableStateOf(
+        listOf(PendingAccount("acc-1", "سارة الحربي", "+967 770 334 119", UserRole.Courier))
+    )
+        private set
+
+    fun registerAccount(name: String, phone: String, selectedRole: UserRole, code: String): Boolean {
+        val digits = phone.filter { it.isDigit() }
+        if (name.isBlank() || digits.length < 9) {
+            notify("أدخل الاسم ورقم الجوال بشكل صحيح")
+            return false
+        }
+        val full = "$code $digits"
+        if (pendingAccounts.any { it.phone == full }) {
+            notify("هذا الرقم مسجل مسبقًا")
+            return false
+        }
+        pendingAccounts = pendingAccounts + PendingAccount(
+            id = "acc-${System.currentTimeMillis()}",
+            name = name.trim(),
+            phone = full,
+            role = selectedRole,
+        )
+        role = selectedRole
+        notify("تم إنشاء الحساب، بانتظار موافقة مدير النظام")
+        navigate(Screen.Login)
+        return true
+    }
+
+    fun approveAccount(id: String) {
+        pendingAccounts = pendingAccounts.map { if (it.id == id) it.copy(approved = true) else it }
+        notify("تم اعتماد الحساب")
+    }
+
+    fun rejectAccount(id: String) {
+        pendingAccounts = pendingAccounts.filterNot { it.id == id }
+        notify("تم رفض الحساب")
+    }
+
+    fun pendingForCurrentPhone(): PendingAccount? =
+        pendingAccounts.firstOrNull { it.phone == fullPhone }
+
+    // ---------------------------------------------------------------- صور الحسابات
+    var merchantAvatarUri by mutableStateOf<String?>(null)
+        private set
+    var courierAvatarUri by mutableStateOf<String?>(null)
+        private set
+    var customerAvatarUri by mutableStateOf<String?>(null)
+        private set
+
+    fun setMerchantAvatar(uri: String) { merchantAvatarUri = uri }
+    fun setCourierAvatar(uri: String) { courierAvatarUri = uri }
+    fun setCustomerAvatar(uri: String) { customerAvatarUri = uri }
 
     // ---------------------------------------------------------------- الإدارة
     var adminLoggedIn by mutableStateOf(false)

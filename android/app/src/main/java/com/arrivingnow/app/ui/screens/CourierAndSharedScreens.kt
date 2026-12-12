@@ -37,6 +37,7 @@ import com.arrivingnow.app.data.money
 import com.arrivingnow.app.navigation.Screen
 import com.arrivingnow.app.ui.components.AppIcons
 import com.arrivingnow.app.ui.components.AppTopBar
+import com.arrivingnow.app.ui.components.AvatarPicker
 import com.arrivingnow.app.ui.components.BottomNav
 import com.arrivingnow.app.ui.components.EmptyCard
 import com.arrivingnow.app.ui.components.GhostButton
@@ -88,7 +89,7 @@ fun CourierHomeScreen(vm: AppViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KpiCard(vm.opportunities.size.toString(), "عروض متاحة", Modifier.weight(1f), highlight = true)
                 KpiCard((if (active != null) 1 else 0).toString(), "توصيل نشط", Modifier.weight(1f), highlight = true)
-                KpiCard(earnings.money(), "أرباح اليوم", Modifier.weight(1f), highlight = true, tag = "ر.س")
+                KpiCard(earnings.money(), "أرباح اليوم", Modifier.weight(1f), highlight = true, tag = "ر.ي")
             }
         }
         SectionTitle("التوصيل الحالي", actionLabel = if (active != null) "فتح" else null) { vm.navigate(Screen.CourierActive) }
@@ -103,7 +104,7 @@ fun CourierHomeScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(6.dp))
                 Text("${active.title} · ${active.address}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Spacer(Modifier.height(6.dp))
-                Text("ربح التوصيل المتوقع: ${vm.settlementFor(active).driverNet.money()} ر.س", style = MaterialTheme.typography.labelMedium, color = Velvet)
+                Text("ربح التوصيل المتوقع: ${vm.settlementFor(active).driverNet.money()} ر.ي", style = MaterialTheme.typography.labelMedium, color = Velvet)
             }
         }
         SectionTitle("عروض قريبة", actionLabel = "عرض الكل") { vm.navigate(Screen.CourierAvailable) }
@@ -113,7 +114,7 @@ fun CourierHomeScreen(vm: AppViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(opp.title, style = MaterialTheme.typography.titleSmall, color = Ink)
                         Text("${opp.pickup} → ${opp.dropoff} · ${opp.distanceKm} كم", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        Text("${opp.earnings.money()} ر.س · ${opp.etaMinutes} دقيقة", style = MaterialTheme.typography.labelMedium, color = Velvet)
+                        Text("${opp.earnings.money()} ر.ي · ${opp.etaMinutes} دقيقة", style = MaterialTheme.typography.labelMedium, color = Velvet)
                     }
                     GhostButton("قبول", onClick = { vm.acceptOpportunity(opp.id) })
                 }
@@ -133,7 +134,7 @@ fun CourierAvailableScreen(vm: AppViewModel) {
             GlassCard {
                 Text("تم إيقاف استقبال العروض", style = MaterialTheme.typography.titleSmall, color = ErrorRed)
                 Spacer(Modifier.height(4.dp))
-                Text("رصيد محفظتك تجاوز حد الائتمان (${vm.driverWallet.creditLimit.money()} ر.س). اشحن المحفظة لتستمر.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text("رصيد محفظتك تجاوز حد الائتمان (${vm.driverWallet.creditLimit.money()} ر.ي). اشحن المحفظة لتستمر.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Spacer(Modifier.height(8.dp))
                 GhostButton("شحن المحفظة", onClick = { vm.navigate(Screen.CourierEarnings) })
             }
@@ -146,7 +147,7 @@ fun CourierAvailableScreen(vm: AppViewModel) {
                 GlassCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("طلب #${opp.id}", style = MaterialTheme.typography.titleSmall, color = Ink, modifier = Modifier.weight(1f))
-                        Text("${opp.earnings.money()} ر.س", style = MaterialTheme.typography.titleSmall, color = Velvet)
+                        Text("${opp.earnings.money()} ر.ي", style = MaterialTheme.typography.titleSmall, color = Velvet)
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(opp.title, style = MaterialTheme.typography.bodyMedium, color = Ink)
@@ -187,8 +188,8 @@ fun CourierActiveScreen(vm: AppViewModel) {
             OrderTimeline(stage = when (order.status) { OrderStatus.New -> 0; OrderStatus.Preparing -> 1; OrderStatus.OnWay -> 2; OrderStatus.Done -> 3 })
             Spacer(Modifier.height(12.dp))
             InfoRow("الدفع", if (order.paymentChannel == PaymentChannel.Cash) "نقدًا عند الاستلام" else "محفظة إلكترونية")
-            InfoRow("صافي ربحك", "${vm.settlementFor(order).driverNet.money()} ر.س", valueColor = Success)
-            InfoRow("عمولة المنصة", "${vm.settlementFor(order).adminTotal.money()} ر.س", valueColor = Warning)
+            InfoRow("صافي ربحك", "${vm.settlementFor(order).driverNet.money()} ر.ي", valueColor = Success)
+            InfoRow("عمولة المنصة", "${vm.settlementFor(order).adminTotal.money()} ر.ي", valueColor = Warning)
         }
         Spacer(Modifier.height(12.dp))
         if (order.status == OrderStatus.Preparing) {
@@ -219,16 +220,16 @@ fun CourierEarningsScreen(vm: AppViewModel) {
         AppTopBar("الأرباح والمحفظة", "رصيدك، العمولة، وحد الائتمان", onBack = { vm.goBack() })
         GlassCard {
             Text("رصيد محفظة المندوب", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-            Text("${wallet.balance.money()} ر.س", style = MaterialTheme.typography.headlineLarge, color = if (wallet.balance < 0) ErrorRed else Velvet)
+            Text("${wallet.balance.money()} ر.ي", style = MaterialTheme.typography.headlineLarge, color = if (wallet.balance < 0) ErrorRed else Velvet)
             Spacer(Modifier.height(6.dp))
-            InfoRow("حد الائتمان", "${wallet.creditLimit.money()} ر.س")
+            InfoRow("حد الائتمان", "${wallet.creditLimit.money()} ر.ي")
             InfoRow("حالة الاستقبال", if (blocked) "موقوف حتى الشحن" else "نشط", valueColor = if (blocked) ErrorRed else Success)
             Spacer(Modifier.height(8.dp))
             Text("عند الدفع نقدًا: تستلم كامل المبلغ من العميل، وتُخصم عمولة المنصة من محفظتك الداخلية. عند تجاوز الحد يتم إيقاف استقبال العروض.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
         SectionTitle("شحن المحفظة / تسوية العمولة")
         GlassCard {
-            LabeledField("مبلغ الشحن (ر.س)", topup, { topup = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "500")
+            LabeledField("مبلغ الشحن (ر.ي)", topup, { topup = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "500")
             Spacer(Modifier.height(10.dp))
             PrimaryButton("تأكيد شحن الرصيد", onClick = { vm.topUpDriver(topup.toDoubleOrNull() ?: 0.0); topup = "" })
             Spacer(Modifier.height(6.dp))
@@ -261,7 +262,7 @@ fun CourierEarningsScreen(vm: AppViewModel) {
         }
         SectionTitle("سحب الأرباح")
         GlassCard {
-            LabeledField("مبلغ السحب (ر.س)", withdraw, { withdraw = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "200")
+            LabeledField("مبلغ السحب (ر.ي)", withdraw, { withdraw = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "200")
             Spacer(Modifier.height(10.dp))
             PrimaryButton("طلب سحب", onClick = { vm.withdraw(vm.driverWallet.id, withdraw.toDoubleOrNull() ?: 0.0, "المحفظة الافتراضية"); withdraw = "" })
         }
@@ -274,7 +275,7 @@ fun CourierEarningsScreen(vm: AppViewModel) {
                         Text(e.description, style = MaterialTheme.typography.bodyMedium, color = Ink)
                         Text(e.createdAt, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
-                    Text((if (e.amount >= 0) "+" else "") + e.amount.money() + " ر.س", style = MaterialTheme.typography.labelLarge, color = if (e.amount >= 0) Success else ErrorRed)
+                    Text((if (e.amount >= 0) "+" else "") + e.amount.money() + " ر.ي", style = MaterialTheme.typography.labelLarge, color = if (e.amount >= 0) Success else ErrorRed)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -289,13 +290,17 @@ fun CourierAccountScreen(vm: AppViewModel) {
         AppTopBar("الحساب", "حساب مندوب التوصيل", onBack = { vm.goBack() })
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(WaterMist), contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.scooter, null, tint = Velvet)
-                }
+                AvatarPicker(
+                    uriString = vm.courierAvatarUri,
+                    fallback = AppIcons.scooter,
+                    onPicked = { vm.setCourierAvatar(it) },
+                    showButton = false,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("عبدالله السالم", style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text(vm.fullPhone.ifBlank { "+967 770 555 222" }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text("اضغط على الصورة لتغييرها", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
             }
         }

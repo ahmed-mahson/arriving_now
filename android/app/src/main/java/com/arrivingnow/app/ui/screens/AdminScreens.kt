@@ -66,7 +66,7 @@ fun AdminHomeScreen(vm: AppViewModel) {
             onNotifications = { vm.navigate(Screen.Notifications) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KpiCard(vm.adminWallet.balance.money(), "محفظة المنصة", Modifier.weight(1f), highlight = true, tag = "ر.س")
+            KpiCard(vm.adminWallet.balance.money(), "محفظة المنصة", Modifier.weight(1f), highlight = true, tag = "ر.ي")
             KpiCard(vm.orders.size.toString(), "الطلبات", Modifier.weight(1f), tag = "الكل")
         }
         Spacer(Modifier.height(10.dp))
@@ -111,6 +111,33 @@ fun AdminHomeScreen(vm: AppViewModel) {
                 }
                 if (vm.paymentMethodsFor("merchant").isEmpty() && vm.paymentMethodsFor("courier").isEmpty()) {
                     ListRow(icon = AppIcons.wallet, title = "لا توجد محافظ مضافة", subtitle = "تُضاف من شاشة المحفظة لكل حساب")
+                }
+            }
+        }
+
+        SectionTitle("طلبات الحسابات الجديدة")
+        GlassCard(padding = 12.dp) {
+            if (vm.pendingAccounts.isEmpty()) {
+                Text("لا توجد طلبات جديدة.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            } else {
+                vm.pendingAccounts.forEach { account ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(account.name, style = MaterialTheme.typography.titleSmall, color = Ink)
+                            Text("${account.phone} · ${account.role.label}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            Text(
+                                if (account.approved) "معتمد" else "بانتظار الموافقة",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (account.approved) Success else Warning,
+                            )
+                        }
+                        if (!account.approved) {
+                            GhostButton("اعتماد", icon = AppIcons.check, onClick = { vm.approveAccount(account.id) })
+                            Spacer(Modifier.width(6.dp))
+                            GhostButton("رفض", icon = AppIcons.close, onClick = { vm.rejectAccount(account.id) })
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
                 }
             }
         }

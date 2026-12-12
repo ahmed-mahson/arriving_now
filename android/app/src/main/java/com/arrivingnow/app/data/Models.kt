@@ -6,6 +6,7 @@ import java.util.Locale
 enum class UserRole(val label: String) {
     Merchant("صاحب متجر أو مطعم"),
     Courier("مندوب توصيل"),
+    Customer("عميل"),
 }
 
 enum class OrderStatus(val label: String) {
@@ -71,6 +72,15 @@ data class CourierDocument(
     val name: String,
     val hint: String,
     val verified: Boolean,
+)
+
+/** حساب جديد ينتظر موافقة مدير النظام قبل تفعيل الدخول. */
+data class PendingAccount(
+    val id: String,
+    val name: String,
+    val phone: String,
+    val role: UserRole,
+    val approved: Boolean = false,
 )
 
 data class DeliveryOpportunity(

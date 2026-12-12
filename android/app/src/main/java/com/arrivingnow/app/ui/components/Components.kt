@@ -227,7 +227,7 @@ fun VelvetHeader(
             .fillMaxWidth()
             .background(velvetBrush())
             .statusBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 14.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         content = content,
     )
 }
@@ -495,7 +495,7 @@ fun KpiCard(
             .background(if (highlight) velvetBrush() else Brush.linearGradient(listOf(Color.White, Color.White)))
             .border(1.dp, if (highlight) Color.Transparent else GlassBorderAqua, shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(13.dp),
+            .padding(11.dp),
     ) {
         if (tag != null) {
             Text(
@@ -530,7 +530,7 @@ fun SectionTitle(
     onAction: (() -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp),
+        modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = Ink, modifier = Modifier.weight(1f))
@@ -610,7 +610,7 @@ fun OrderCard(order: DemoOrder, onClick: () -> Unit, modifier: Modifier = Modifi
             }
             Spacer(Modifier.height(3.dp))
             Text(
-                "${order.customer} · ${order.itemsCount} أصناف · ${order.total.money()} ر.س · ${order.distanceKm} كم",
+                "${order.customer} · ${order.itemsCount} أصناف · ${order.total.money()} ر.ي · ${order.distanceKm} كم",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
             )
@@ -629,18 +629,29 @@ fun BottomNav(
     modifier: Modifier = Modifier,
     onNavigate: (Screen) -> Unit,
 ) {
-    val items = if (role == UserRole.Merchant) listOf(
-        NavItem("الرئيسية", AppIcons.home, Screen.MerchantHome),
-        NavItem("الطلبات", AppIcons.orders, Screen.MerchantOrders),
-        NavItem("التقارير", AppIcons.reports, Screen.MerchantReports),
-        NavItem("الحساب", AppIcons.person, Screen.MerchantAccount),
-    ) else listOf(
-        NavItem("الرئيسية", AppIcons.home, Screen.CourierHome),
-        NavItem("العروض", AppIcons.shipping, Screen.CourierAvailable),
-        NavItem("التوصيل", AppIcons.scooter, Screen.CourierActive),
-        NavItem("الأرباح", AppIcons.wallet, Screen.CourierEarnings),
-        NavItem("الحساب", AppIcons.person, Screen.CourierAccount),
-    )
+    val items = when (role) {
+        UserRole.Merchant -> listOf(
+            NavItem("الرئيسية", AppIcons.home, Screen.MerchantHome),
+            NavItem("الطلبات", AppIcons.orders, Screen.MerchantOrders),
+            NavItem("التقارير", AppIcons.reports, Screen.MerchantReports),
+            NavItem("الحساب", AppIcons.person, Screen.MerchantAccount),
+        )
+
+        UserRole.Courier -> listOf(
+            NavItem("الرئيسية", AppIcons.home, Screen.CourierHome),
+            NavItem("العروض", AppIcons.shipping, Screen.CourierAvailable),
+            NavItem("التوصيل", AppIcons.scooter, Screen.CourierActive),
+            NavItem("الأرباح", AppIcons.wallet, Screen.CourierEarnings),
+            NavItem("الحساب", AppIcons.person, Screen.CourierAccount),
+        )
+
+        UserRole.Customer -> listOf(
+            NavItem("الرئيسية", AppIcons.home, Screen.CustomerHome),
+            NavItem("طلباتي", AppIcons.orders, Screen.CustomerOrders),
+            NavItem("المحفظة", AppIcons.wallet, Screen.CustomerWallet),
+            NavItem("الحساب", AppIcons.person, Screen.CustomerAccount),
+        )
+    }
     Surface(
         color = Color.White.copy(alpha = 0.92f),
         shadowElevation = 14.dp,

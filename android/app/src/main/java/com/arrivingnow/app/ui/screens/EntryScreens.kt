@@ -79,6 +79,7 @@ import com.arrivingnow.app.navigation.Screen
 import com.arrivingnow.app.ui.components.AppIcons
 import com.arrivingnow.app.ui.components.BrandBar
 import com.arrivingnow.app.ui.components.Eyebrow
+import com.arrivingnow.app.ui.components.FilterTabs
 import com.arrivingnow.app.ui.components.GlassCard
 import com.arrivingnow.app.ui.components.LabeledField
 import com.arrivingnow.app.ui.components.PhoneField
@@ -117,24 +118,28 @@ fun SplashScreen(vm: AppViewModel) {
     }
     var timeMs by remember { mutableLongStateOf(0L) }
     val duration = movie?.duration()?.toLong()?.takeIf { it > 0 } ?: 5150L
+    // تسريع طفيف: 1.35x مع تقليل زمن الظهور
+    val speed = 1.35f
+    val playedDuration = (duration / speed).toLong()
 
     LaunchedEffect(movie) {
         val startedAt = withFrameMillis { it }
         while (true) {
             withFrameMillis { now ->
-                timeMs = (now - startedAt).coerceAtMost(duration)
+                timeMs = (now - startedAt).coerceAtMost(playedDuration)
             }
-            if (timeMs >= duration) break
+            if (timeMs >= playedDuration) break
         }
-        delay(120)
+        delay(100)
         vm.finishSplash()
     }
 
-    Box(Modifier.fillMaxSize().background(velvetBrush())) {
+    Box(Modifier.fillMaxSize().background(Color.White)) {
         Canvas(Modifier.fillMaxSize()) {
             val gif = movie ?: return@Canvas
-            gif.setTime((timeMs % duration).toInt())
-            val factor = max(size.width / gif.width(), size.height / gif.height())
+            gif.setTime(((timeMs * speed).toLong() % duration).toInt())
+            // عرض بعرض الشاشة فقط (بدون تكبير مفرط) للحفاظ على وضوح الحركة
+            val factor = size.width / gif.width()
             val dx = (size.width - gif.width() * factor) / 2f
             val dy = (size.height - gif.height() * factor) / 2f
             withTransform({
@@ -157,27 +162,27 @@ private fun SplashFooter(modifier: Modifier = Modifier) {
         Text(
             "تصميم وبرمجة م/احمد حسين محسون",
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.9f),
+            color = VelvetDeep,
         )
         Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(
                 "رقم الجوال ",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.9f),
+                color = VelvetDeep,
             )
-            Text("734840710", style = MaterialTheme.typography.labelSmall, color = AquaGlow)
+            Text("734840710", style = MaterialTheme.typography.labelSmall, color = Velvet)
             Spacer(Modifier.width(10.dp))
             Box(
-                Modifier.size(14.dp).clip(CircleShape).background(Success.copy(alpha = 0.92f)),
+                Modifier.size(14.dp).clip(CircleShape).background(Color(0xFF25D366)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(AppIcons.phone, contentDescription = "واتساب", tint = Color.White, modifier = Modifier.size(9.dp))
             }
             Spacer(Modifier.width(4.dp))
-            Text("771421919", style = MaterialTheme.typography.labelSmall, color = AquaGlow)
+            Text("771421919", style = MaterialTheme.typography.labelSmall, color = Velvet)
             Spacer(Modifier.width(10.dp))
-            Icon(AppIcons.send, contentDescription = "تليجرام", tint = AquaGlow, modifier = Modifier.size(14.dp))
+            Icon(AppIcons.send, contentDescription = "تليجرام", tint = Color(0xFF229ED9), modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -189,7 +194,7 @@ private data class OnboardPage(val eyebrow: String, val title: String, val text:
 private val onboardPages = listOf(
     OnboardPage("من أول طلب… حتى باب العميل", "متجرك ومطعمك أقرب لعملائك", "اعرض نشاطك واستقبل طلبات عملائك وتابعها من مكان واحد.", "التالي"),
     OnboardPage("كل طلب له طريق", "لكل طلب طريق واضح", "تابع حالة الطلب، وتواصل مع المندوب حتى يكتمل التوصيل.", "التالي"),
-    OnboardPage("اختر دورك، وواصل طريقك", "اختر دورك وابدأ الآن", "سجّل بصفتك صاحب متجر أو مطعم، أو انضم كمندوب توصيل.", "اختيار نوع الحساب"),
+    OnboardPage("اختر دورك، وواصل طريقك", "اختر دورك وابدأ الآن", "سجّل بصفتك صاحب متجر أو مطعم، أو انضم كمندوب توصيل، أو اطلب كعميل.", "اختيار نوع الحساب"),
 )
 
 @Composable
@@ -311,6 +316,14 @@ fun RoleSelectionScreen(vm: AppViewModel) {
             icon = { Icon(AppIcons.scooter, null, tint = Velvet, modifier = Modifier.size(30.dp)) },
             onClick = { vm.selectRole(UserRole.Courier) },
         )
+        Spacer(Modifier.height(12.dp))
+        RoleCard(
+            selected = vm.role == UserRole.Customer,
+            title = "عميل",
+            description = "اطلب من متاجرك المفضلة وتابع التوصيل حتى بابك.",
+            icon = { Icon(AppIcons.cart, null, tint = Velvet, modifier = Modifier.size(30.dp)) },
+            onClick = { vm.selectRole(UserRole.Customer) },
+        )
 
         Spacer(Modifier.height(26.dp))
         PrimaryButton(
@@ -404,7 +417,16 @@ fun LoginScreen(vm: AppViewModel) {
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(if (vm.role == UserRole.Courier) AppIcons.scooter else AppIcons.store, null, tint = Velvet, modifier = Modifier.size(16.dp))
+            Icon(
+                when (vm.role) {
+                    UserRole.Courier -> AppIcons.scooter
+                    UserRole.Customer -> AppIcons.cart
+                    else -> AppIcons.store
+                },
+                null,
+                tint = Velvet,
+                modifier = Modifier.size(16.dp),
+            )
             Spacer(Modifier.width(6.dp))
             Text(vm.role?.label ?: "اختر الدور", style = MaterialTheme.typography.labelMedium, color = Velvet)
             Text(" · ", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
@@ -457,7 +479,7 @@ fun LoginScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = Velvet,
                 fontWeight = FontWeight.W700,
-                modifier = Modifier.clickable { vm.navigate(Screen.Otp) },
+                modifier = Modifier.clickable { vm.navigate(Screen.Register) },
             )
         }
         Spacer(Modifier.height(20.dp))
@@ -510,6 +532,62 @@ fun LoginScreen(vm: AppViewModel) {
                 )
             },
         )
+    }
+}
+
+// ================================================================== إنشاء حساب
+
+@Composable
+fun RegisterScreen(vm: AppViewModel) {
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    val roles = listOf(UserRole.Customer, UserRole.Merchant, UserRole.Courier)
+    val labels = listOf("عميل", "صاحب متجر أو مطعم", "مندوب توصيل")
+    var roleIndex by remember { mutableStateOf(roles.indexOf(vm.role ?: UserRole.Customer).coerceAtLeast(0)) }
+
+    ScreenColumn {
+        com.arrivingnow.app.ui.components.AppTopBar(
+            title = "إنشاء حساب",
+            subtitle = "خطوة واحدة وتبدأ",
+            onBack = { vm.goBack() },
+        )
+        Spacer(Modifier.height(8.dp))
+        Eyebrow("حساب جديد")
+        Spacer(Modifier.height(10.dp))
+        Text("أنشئ حسابك في واصل الآن", style = MaterialTheme.typography.headlineMedium, color = Ink)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "اختر نوع حسابك وأدخل بياناتك، وسيراجع مدير النظام الحساب قبل تفعيل الدخول.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+        )
+        Spacer(Modifier.height(18.dp))
+        LabeledField("الاسم الكامل", name, { name = it }, placeholder = "مثال: أحمد علي")
+        Spacer(Modifier.height(12.dp))
+        PhoneField(
+            value = phone,
+            onValueChange = { phone = it },
+            countryCode = vm.countryCode,
+            onCountryCodeChange = { vm.changeCountryCode(it) },
+        )
+        Spacer(Modifier.height(14.dp))
+        Text("نوع الحساب", style = MaterialTheme.typography.labelMedium, color = Ink)
+        Spacer(Modifier.height(7.dp))
+        FilterTabs(labels, roleIndex, onSelect = { roleIndex = it })
+        Spacer(Modifier.height(22.dp))
+        PrimaryButton(
+            text = "إنشاء الحساب",
+            onClick = { vm.registerAccount(name, phone, roles[roleIndex], vm.countryCode) },
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "بالإنشاء أنت توافق على الشروط وسياسة الخصوصية، وسيتم التحقق من الحساب بموافقة الإدارة.",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(18.dp))
     }
 }
 

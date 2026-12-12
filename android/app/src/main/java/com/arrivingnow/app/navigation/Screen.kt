@@ -7,7 +7,14 @@ sealed interface Screen {
     data object Onboarding : Screen
     data object RoleSelection : Screen
     data object Login : Screen
+    data object Register : Screen
     data object Otp : Screen
+
+    // العميل
+    data object CustomerHome : Screen
+    data object CustomerOrders : Screen
+    data object CustomerWallet : Screen
+    data object CustomerAccount : Screen
 
     // صاحب متجر أو مطعم
     data object MerchantHome : Screen

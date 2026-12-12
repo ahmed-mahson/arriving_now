@@ -25,7 +25,12 @@ import com.arrivingnow.app.ui.screens.CourierAvailableScreen
 import com.arrivingnow.app.ui.screens.CourierDocumentsScreen
 import com.arrivingnow.app.ui.screens.CourierEarningsScreen
 import com.arrivingnow.app.ui.screens.CourierHomeScreen
+import com.arrivingnow.app.ui.screens.CustomerAccountScreen
+import com.arrivingnow.app.ui.screens.CustomerHomeScreen
+import com.arrivingnow.app.ui.screens.CustomerOrdersScreen
+import com.arrivingnow.app.ui.screens.CustomerWalletScreen
 import com.arrivingnow.app.ui.screens.LoginScreen
+import com.arrivingnow.app.ui.screens.MenuItemFormScreen
 import com.arrivingnow.app.ui.screens.MerchantAccountScreen
 import com.arrivingnow.app.ui.screens.MerchantHomeScreen
 import com.arrivingnow.app.ui.screens.MerchantMenuScreen
@@ -39,6 +44,7 @@ import com.arrivingnow.app.ui.screens.MerchantWalletScreen
 import com.arrivingnow.app.ui.screens.NotificationsScreen
 import com.arrivingnow.app.ui.screens.OnboardingScreen
 import com.arrivingnow.app.ui.screens.OtpScreen
+import com.arrivingnow.app.ui.screens.RegisterScreen
 import com.arrivingnow.app.ui.screens.RoleSelectionScreen
 import com.arrivingnow.app.ui.screens.SplashScreen
 import com.arrivingnow.app.ui.screens.SupportScreen
@@ -82,6 +88,7 @@ fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
         Screen.Onboarding -> OnboardingScreen(vm)
         Screen.RoleSelection -> RoleSelectionScreen(vm)
         Screen.Login -> LoginScreen(vm)
+        Screen.Register -> RegisterScreen(vm)
         Screen.Otp -> OtpScreen(vm)
 
         Screen.MerchantHome -> MerchantHomeScreen(vm)
@@ -89,6 +96,7 @@ fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
         Screen.MerchantOrderDetail -> MerchantOrderDetailScreen(vm)
         Screen.MerchantTrack -> MerchantTrackScreen(vm)
         Screen.MerchantMenu -> MerchantMenuScreen(vm)
+        is Screen.MerchantMenuForm -> MenuItemFormScreen(vm, current.itemId)
         Screen.MerchantOffers -> MerchantOffersScreen(vm)
         Screen.MerchantWallet -> MerchantWalletScreen(vm)
         Screen.MerchantReports -> MerchantReportsScreen(vm)
@@ -101,6 +109,11 @@ fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
         Screen.CourierEarnings -> CourierEarningsScreen(vm)
         Screen.CourierAccount -> CourierAccountScreen(vm)
         Screen.CourierDocuments -> CourierDocumentsScreen(vm)
+
+        Screen.CustomerHome -> CustomerHomeScreen(vm)
+        Screen.CustomerOrders -> CustomerOrdersScreen(vm)
+        Screen.CustomerWallet -> CustomerWalletScreen(vm)
+        Screen.CustomerAccount -> CustomerAccountScreen(vm)
 
         Screen.Notifications -> NotificationsScreen(vm)
         Screen.Support -> SupportScreen(vm)
