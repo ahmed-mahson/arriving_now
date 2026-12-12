@@ -410,12 +410,6 @@ fun LoginScreen(vm: AppViewModel) {
     var password by remember { mutableStateOf("") }
     var rememberLogin by remember { mutableStateOf(com.arrivingnow.app.data.SessionStore.hasSaved()) }
 
-    var realOpen by remember { mutableStateOf(false) }
-    var realEmail by remember { mutableStateOf("") }
-    var realPassword by remember { mutableStateOf("") }
-    var realBusy by remember { mutableStateOf(false) }
-    var realNote by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
 
     val context = LocalContext.current
     val keyguard = remember { context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager }
@@ -513,86 +507,6 @@ fun LoginScreen(vm: AppViewModel) {
         )
 
         Spacer(Modifier.height(10.dp))
-        TextButton(onClick = { realOpen = !realOpen }, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                if (realOpen) "إخفاء دخول Supabase" else "تسجيل الدخول بالبريد الإلكتروني",
-                color = Velvet,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        if (realOpen) {
-            GlassCard {
-                LabeledField(
-                    "البريد الإلكتروني",
-                    realEmail,
-                    { realEmail = it.trim() },
-                    placeholder = "name@example.com",
-                    keyboardType = KeyboardType.Email,
-                    ltr = true,
-                )
-                Spacer(Modifier.height(8.dp))
-                LabeledField("كلمة المرور", realPassword, { realPassword = it }, password = true)
-                if (realNote != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(realNote!!, style = MaterialTheme.typography.bodySmall, color = com.arrivingnow.app.ui.theme.ErrorRed)
-                }
-                Spacer(Modifier.height(12.dp))
-                if (realBusy) {
-                    Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.Center) {
-                        com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 56.dp)
-                    }
-                } else {
-                    PrimaryButton("دخول", onClick = {
-                        if (realEmail.isBlank() || realPassword.isBlank()) {
-                            realNote = "أدخل البريد وكلمة المرور"
-                        } else {
-                            realBusy = true
-                            realNote = null
-                            scope.launch {
-                                when (val result = com.arrivingnow.app.data.SupabaseClient.signIn(realEmail, realPassword)) {
-                                    is com.arrivingnow.app.data.SupaResult.Success -> {
-                                        val session = result.value
-                                        vm.saveSupaSession(session)
-                                        var roleName = session.role ?: "customer"
-                                        var approved = true
-                                        when (val profile = com.arrivingnow.app.data.SupabaseClient.select(
-                                            "profiles",
-                                            "id=eq.${session.userId}&select=approved,role",
-                                            session.accessToken,
-                                        )) {
-                                            is com.arrivingnow.app.data.SupaResult.Success -> if (profile.value.length() > 0) {
-                                                val row = profile.value.getJSONObject(0)
-                                                approved = row.optBoolean("approved", true)
-                                                roleName = row.optString("role", roleName)
-                                            }
-                                            is com.arrivingnow.app.data.SupaResult.Failure -> Unit
-                                        }
-                                        if (!approved) {
-                                            realNote = "حسابك بانتظار موافقة مدير النظام"
-                                        } else if (roleName == "admin") {
-                                            vm.openAdminRoot()
-                                            if (rememberLogin) com.arrivingnow.app.data.SessionStore.save(session.email, "ADMIN")
-                                        } else {
-                                            val target = when (roleName) {
-                                                "merchant" -> UserRole.Merchant
-                                                "courier" -> UserRole.Courier
-                                                else -> UserRole.Customer
-                                            }
-                                            vm.openHomeFor(target)
-                                            if (rememberLogin) com.arrivingnow.app.data.SessionStore.save(session.email, target.name.uppercase())
-                                            vm.notify("مرحبًا ${session.fullName ?: ""}")
-                                        }
-                                    }
-                                    is com.arrivingnow.app.data.SupaResult.Failure -> realNote = result.message
-                                }
-                                realBusy = false
-                            }
-                        }
-                    })
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-        }
         Spacer(Modifier.height(18.dp))
     }
 }
@@ -603,11 +517,8 @@ fun LoginScreen(vm: AppViewModel) {
 fun RegisterScreen(vm: AppViewModel) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var authNote by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     val roles = listOf(UserRole.Customer, UserRole.Merchant, UserRole.Courier)
     val labels = listOf("عميل", "صاحب متجر أو مطعم", "مندوب توصيل")
     var roleIndex by remember { mutableStateOf(roles.indexOf(vm.role ?: UserRole.Customer).coerceAtLeast(0)) }
@@ -643,11 +554,10 @@ fun RegisterScreen(vm: AppViewModel) {
         FilterTabs(labels, roleIndex, onSelect = { roleIndex = it })
         Spacer(Modifier.height(14.dp))
         LabeledField(
-            "البريد الإلكتروني",
-            email,
-            { email = it.trim() },
-            placeholder = "name@example.com",
-            keyboardType = KeyboardType.Email,
+            "اسم المستخدم",
+            username,
+            { username = it.trim() },
+            placeholder = "مثال: ahmed_ali",
             ltr = true,
         )
         Spacer(Modifier.height(10.dp))
@@ -660,50 +570,16 @@ fun RegisterScreen(vm: AppViewModel) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "يُنشأ الحساب الحقيقي على Supabase، ثم يُفعّل بعد تأكيد البريد وموافقة مدير النظام.",
+            "سيُنشأ الحساب ويُفعّل بعد موافقة مدير النظام، ويمكنك الدخول برقم الجوال أو اسم المستخدم.",
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary,
         )
-        if (authNote != null) {
-            Spacer(Modifier.height(8.dp))
-            Text(authNote!!, style = MaterialTheme.typography.bodySmall, color = com.arrivingnow.app.ui.theme.ErrorRed)
-        }
-        Spacer(Modifier.height(18.dp))
-        if (busy) {
-            Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
-                com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 64.dp)
-            }
-        } else {
-            PrimaryButton(
-                text = "إنشاء الحساب",
-                onClick = {
-                    val selected = roles[roleIndex]
-                    if (email.isBlank() || password.length < 6) {
-                        authNote = "أدخل بريدًا إلكترونيًا صحيحًا وكلمة مرور من 6 أحرف على الأقل"
-                    } else {
-                        authNote = null
-                        busy = true
-                        scope.launch {
-                            when (val result = com.arrivingnow.app.data.SupabaseClient.signUp(
-                                email = email,
-                                password = password,
-                                fullName = name,
-                                phone = "${vm.countryCode} ${phone.filter { it.isDigit() }}",
-                                role = selected.name.lowercase(),
-                            )) {
-                                is com.arrivingnow.app.data.SupaResult.Success -> {
-                                    if (vm.registerAccount(name, phone, selected, vm.countryCode, password, email)) {
-                                        vm.notify(result.value)
-                                    }
-                                }
-                                is com.arrivingnow.app.data.SupaResult.Failure -> authNote = result.message
-                            }
-                            busy = false
-                        }
-                    }
-                },
-            )
-        }
+        PrimaryButton(
+            text = "إنشاء الحساب",
+            onClick = {
+                vm.registerAccount(name, phone, roles[roleIndex], vm.countryCode, password, username)
+            },
+        )
         Spacer(Modifier.height(10.dp))
         Text(
             "بالإنشاء أنت توافق على الشروط وسياسة الخصوصية، وسيتم التحقق من الحساب بموافقة الإدارة.",

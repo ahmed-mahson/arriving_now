@@ -83,6 +83,7 @@ data class PendingAccount(
     val role: UserRole,
     val approved: Boolean = false,
     val password: String = "",
+    val username: String = "",
     val email: String = "",
     val active: Boolean = true,
 )

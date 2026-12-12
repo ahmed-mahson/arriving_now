@@ -761,10 +761,10 @@ class AppViewModel : ViewModel() {
     // ---------------------------------------------------------------- الحسابات والموافقات
     var pendingAccounts by mutableStateOf(
         listOf(
-            PendingAccount("acc-2", "خالد العتيبي", "+967 777 123 456", UserRole.Merchant, approved = true, password = "123456", email = "merchant@arrivingnow.app"),
-            PendingAccount("acc-3", "عبدالله السالم", "+967 770 555 222", UserRole.Courier, approved = true, password = "123456", email = "courier@arrivingnow.app"),
-            PendingAccount("acc-4", "محمد العتيبي", "+967 777 000 111", UserRole.Customer, approved = true, password = "123456", email = "customer@arrivingnow.app"),
-            PendingAccount("acc-1", "سارة الحربي", "+967 770 334 119", UserRole.Courier),
+            PendingAccount("acc-2", "خالد العتيبي", "+967 777 123 456", UserRole.Merchant, approved = true, password = "123456", username = "merchant"),
+            PendingAccount("acc-3", "عبدالله السالم", "+967 770 555 222", UserRole.Courier, approved = true, password = "123456", username = "courier"),
+            PendingAccount("acc-4", "محمد العتيبي", "+967 777 000 111", UserRole.Customer, approved = true, password = "123456", username = "customer"),
+            PendingAccount("acc-1", "سارة الحربي", "+967 770 334 119", UserRole.Courier, username = "sara"),
         )
     )
         private set
@@ -775,7 +775,7 @@ class AppViewModel : ViewModel() {
         selectedRole: UserRole,
         code: String,
         password: String,
-        email: String = "",
+        username: String = "",
     ): Boolean {
         val digits = phone.filter { it.isDigit() }
         if (name.isBlank() || digits.length < 9 || password.length < 6) {
@@ -793,7 +793,7 @@ class AppViewModel : ViewModel() {
             phone = full,
             role = selectedRole,
             password = password,
-            email = email.trim(),
+            username = username.trim(),
         )
         role = selectedRole
         notify("تم إنشاء الحساب، بانتظار موافقة مدير النظام")
@@ -876,7 +876,7 @@ class AppViewModel : ViewModel() {
         val account = pendingAccounts.firstOrNull { account ->
             (digits.isNotEmpty() && account.phone.filter { it.isDigit() } == digits) ||
                 account.name.trim() == id ||
-                (account.email.isNotBlank() && account.email.equals(id, ignoreCase = true))
+                (account.username.isNotBlank() && account.username.equals(id, ignoreCase = true))
         } ?: run {
             notify("لا يوجد حساب بهذه البيانات")
             return false
