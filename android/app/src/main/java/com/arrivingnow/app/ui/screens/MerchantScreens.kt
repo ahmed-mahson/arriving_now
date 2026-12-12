@@ -116,8 +116,6 @@ fun MerchantHomeScreen(vm: AppViewModel) {
             OrderCard(order = order, onClick = { vm.selectOrder(order.id) })
             Spacer(Modifier.height(10.dp))
         }
-        Spacer(Modifier.height(8.dp))
-        SecondaryButton("محاكاة طلب جديد", onClick = { vm.simulateIncomingOrder() }, icon = AppIcons.add)
         Spacer(Modifier.height(18.dp))
     }
 }

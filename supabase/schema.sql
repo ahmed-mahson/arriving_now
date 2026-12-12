@@ -365,3 +365,9 @@ from auth.users u
 where u.phone like '%771421919'
 on conflict (id) do update
   set role = 'admin', approved = true, full_name = '«Õ„œ „Õ”Ê‰';
+
+-- ---------------------------------------------------------------- RLS ·ÃœÊ· PostGIS
+-- Ì“Ì·  Õ–Ì—: Table public.spatial_ref_sys is public, but RLS has not been enabled.
+alter table public.spatial_ref_sys enable row level security;
+drop policy if exists "spatial_ref_sys read" on public.spatial_ref_sys;
+create policy "spatial_ref_sys read" on public.spatial_ref_sys for select using (true);

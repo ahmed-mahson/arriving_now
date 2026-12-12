@@ -29,6 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import com.arrivingnow.app.AppViewModel
 import com.arrivingnow.app.data.OrderStatus
 import com.arrivingnow.app.data.PaymentChannel
@@ -376,11 +379,34 @@ fun NotificationsScreen(vm: AppViewModel) {
 @Composable
 fun SupportScreen(vm: AppViewModel) {
     var msg by remember { mutableStateOf("") }
+    val context = LocalContext.current
     ScreenColumn {
         AppTopBar("الدعم والمساعدة", "نحن هنا لمساعدتك", onBack = { vm.goBack() })
         GlassCard {
-            ListRow(AppIcons.phone, "اتصال بالدعم", subtitle = "+967 1 234 567", onClick = { vm.notify("سيتم فتح الاتصال في نسخة الإنتاج") })
-            ListRow(AppIcons.chat, "واتساب", subtitle = "رد سريع خلال ساعات العمل", onClick = { vm.notify("سيتم فتح واتساب في نسخة الإنتاج") })
+            ListRow(
+                AppIcons.phone,
+                "اتصال بالدعم",
+                subtitle = "734840710 · 771421919",
+                onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:734840710"))) }
+                },
+            )
+            ListRow(
+                AppIcons.chat,
+                "واتساب",
+                subtitle = "734840710",
+                onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/967734840710"))) }
+                },
+            )
+            ListRow(
+                AppIcons.send,
+                "تليجرام",
+                subtitle = "771421919",
+                onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/+967771421919"))) }
+                },
+            )
             ListRow(AppIcons.help, "الأسئلة الشائعة", subtitle = "الطلبات، الدفع، والمحفظة", onClick = { vm.notify("قسم الأسئلة الشائعة قيد التوسعة") })
         }
         SectionTitle("أرسل رسالة")

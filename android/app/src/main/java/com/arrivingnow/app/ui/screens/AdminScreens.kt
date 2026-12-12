@@ -94,11 +94,6 @@ fun AdminHomeScreen(vm: AppViewModel) {
 
 @Composable
 private fun AdminOverviewTab(vm: AppViewModel) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf<String?>(null) }
-    var checking by remember { mutableStateOf(false) }
-
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         KpiCard(vm.orders.size.toString(), "الطلبات", Modifier.weight(1f), highlight = true, tag = "حالي")
         KpiCard(vm.opportunities.size.toString(), "عروض التوصيل", Modifier.weight(1f), highlight = true)
@@ -125,49 +120,6 @@ private fun AdminOverviewTab(vm: AppViewModel) {
         Spacer(Modifier.height(10.dp))
     }
 
-    SectionTitle("قاعدة البيانات")
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppIcons.store, null, tint = Velvet, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Supabase · PostgreSQL", style = MaterialTheme.typography.titleSmall, color = Ink)
-            Spacer(Modifier.weight(1f))
-            Text(if (status == null) "غير مختبر" else "مختبر", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-        }
-        Spacer(Modifier.height(6.dp))
-        InfoRow("المشروع", "fndyygmbwutomxxnbjly")
-        InfoRow("المفتاح", "publishable · عام", valueColor = Success)
-        if (status != null) {
-            Spacer(Modifier.height(4.dp))
-            Text(status!!, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-        }
-        Spacer(Modifier.height(8.dp))
-        GhostButton(
-            if (checking) "جارٍ الاختبار…" else "اختبار الاتصال",
-            icon = AppIcons.refresh,
-            onClick = {
-                checking = true
-                scope.launch {
-                    status = when (val result = com.arrivingnow.app.data.SupabaseClient.authSettings()) {
-                        is com.arrivingnow.app.data.SupaResult.Success -> {
-                            val external = result.value.optJSONObject("external")
-                            val email = external?.optBoolean("email") == true
-                            val phone = external?.optBoolean("phone") == true
-                            "متصل ✓ · تسجيل بالبريد: ${if (email) "مفعّل" else "متوقف"} · بالهاتف: ${if (phone) "مفعّل" else "متوقف"}"
-                        }
-                        is com.arrivingnow.app.data.SupaResult.Failure -> "تعذر الاتصال: ${result.message}"
-                    }
-                    checking = false
-                }
-            },
-        )
-        Spacer(Modifier.height(6.dp))
-        GhostButton("فتح لوحة Supabase", icon = AppIcons.card, onClick = {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://supabase.com/dashboard/project/fndyygmbwutomxxnbjly"))
-            )
-        })
-    }
 }
 
 @Composable

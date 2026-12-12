@@ -759,15 +759,11 @@ class AppViewModel : ViewModel() {
     }
 
     // ---------------------------------------------------------------- الحسابات والموافقات
-    var pendingAccounts by mutableStateOf(
-        listOf(
-            PendingAccount("acc-2", "خالد العتيبي", "+967 777 123 456", UserRole.Merchant, approved = true, password = "123456", username = "merchant"),
-            PendingAccount("acc-3", "عبدالله السالم", "+967 770 555 222", UserRole.Courier, approved = true, password = "123456", username = "courier"),
-            PendingAccount("acc-4", "محمد العتيبي", "+967 777 000 111", UserRole.Customer, approved = true, password = "123456", username = "customer"),
-            PendingAccount("acc-1", "سارة الحربي", "+967 770 334 119", UserRole.Courier, username = "sara"),
-        )
-    )
+    var pendingAccounts by mutableStateOf(emptyList<PendingAccount>())
         private set
+
+    /** مفتاح موحد للجوال: آخر 9 أرقام فقط بدون مفتاح الدولة. */
+    fun phoneKey(raw: String): String = raw.filter { it.isDigit() }.takeLast(9)
 
     fun registerAccount(
         name: String,
@@ -777,20 +773,19 @@ class AppViewModel : ViewModel() {
         password: String,
         username: String = "",
     ): Boolean {
-        val digits = phone.filter { it.isDigit() }
+        val digits = phoneKey(phone)
         if (name.isBlank() || digits.length < 9 || password.length < 6) {
-            notify("أدخل الاسم ورقم الجوال وكلمة مرور من 6 أحرف على الأقل")
+            notify("أدخل الاسم ورقم جوال من 9 أرقام وكلمة مرور من 6 أحرف على الأقل")
             return false
         }
-        val full = "$code $digits"
-        if (pendingAccounts.any { it.phone == full }) {
+        if (pendingAccounts.any { phoneKey(it.phone) == digits }) {
             notify("هذا الرقم مسجل مسبقًا")
             return false
         }
         pendingAccounts = pendingAccounts + PendingAccount(
             id = "acc-${System.currentTimeMillis()}",
             name = name.trim(),
-            phone = full,
+            phone = digits,
             role = selectedRole,
             password = password,
             username = username.trim(),
@@ -837,12 +832,12 @@ class AppViewModel : ViewModel() {
     }
 
     fun pendingForCurrentPhone(): PendingAccount? =
-        pendingAccounts.firstOrNull { it.phone == fullPhone }
+        pendingAccounts.firstOrNull { phoneKey(it.phone) == phoneKey(fullPhone) }
 
     /** تسجيل الدخول الموحد: جوال/اسم مستخدم + كلمة مرور. */
     fun passwordLogin(identifier: String, password: String, remember: Boolean): Boolean {
         val id = identifier.trim()
-        val digits = id.filter { it.isDigit() }
+        val digits = phoneKey(id)
 
         // مدير النظام
         if ((id == "احمد محسون" || digits == "771421919") && password == "734840710") {
@@ -857,7 +852,7 @@ class AppViewModel : ViewModel() {
 
         // مساعد إداري
         val assistant = assistants.firstOrNull {
-            digits.isNotEmpty() && it.phone.filter { c -> c.isDigit() } == digits
+            digits.isNotEmpty() && phoneKey(it.phone) == digits
         }
         if (assistant != null) {
             if (assistant.password != password) {
@@ -874,7 +869,7 @@ class AppViewModel : ViewModel() {
 
         // بقية الحسابات
         val account = pendingAccounts.firstOrNull { account ->
-            (digits.isNotEmpty() && account.phone.filter { it.isDigit() } == digits) ||
+            (digits.isNotEmpty() && phoneKey(account.phone) == digits) ||
                 account.name.trim() == id ||
                 (account.username.isNotBlank() && account.username.equals(id, ignoreCase = true))
         } ?: run {

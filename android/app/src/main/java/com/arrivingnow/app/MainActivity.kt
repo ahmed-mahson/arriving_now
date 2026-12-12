@@ -51,9 +51,32 @@ import com.arrivingnow.app.ui.screens.SupportScreen
 import com.arrivingnow.app.ui.theme.ArrivingNowTheme
 
 class MainActivity : ComponentActivity() {
+
+    /** قناة الإشعارات الافتراضية بصوت بوق السيارة. */
+    private fun createNotificationChannel() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val soundUri = android.net.Uri.parse("android.resource://$packageName/${R.raw.car_horn}")
+            val attributes = android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                .build()
+            val channel = android.app.NotificationChannel(
+                "orders",
+                "الطلبات والإشعارات",
+                android.app.NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "تنبيهات الطلبات والعروض"
+                setSound(soundUri, attributes)
+                enableVibration(true)
+            }
+            getSystemService(android.app.NotificationManager::class.java)
+                .createNotificationChannel(channel)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.arrivingnow.app.data.SessionStore.init(applicationContext)
+        createNotificationChannel()
         enableEdgeToEdge()
         setContent {
             ArrivingNowTheme {

@@ -5,7 +5,8 @@ import android.app.KeyguardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import android.media.MediaPlayer
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,8 +56,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameMillis
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,15 +63,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.arrivingnow.app.AppViewModel
 import com.arrivingnow.app.R
 import com.arrivingnow.app.data.UserRole
@@ -118,51 +118,38 @@ import kotlinx.coroutines.launch
 @Composable
 fun SplashScreen(vm: AppViewModel) {
     val context = LocalContext.current
-    val movie = remember {
-        runCatching {
-            context.resources.openRawResource(R.raw.arriving_now_logo_animation).use {
-                android.graphics.Movie.decodeStream(it)
-            }
-        }.getOrNull()
-    }
-    val audio = remember {
-        runCatching { MediaPlayer.create(context, R.raw.arriving_now_welcome) }.getOrNull()
-    }
-    var timeMs by remember { mutableLongStateOf(0L) }
-    val duration = movie?.duration()?.toLong()?.takeIf { it > 0 } ?: 5200L
+    var ready by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        runCatching { audio?.start() }
-        onDispose {
-            runCatching { audio?.stop() }
-            runCatching { audio?.release() }
-        }
-    }
+    LaunchedEffect(failed) { if (failed) vm.finishSplash() }
 
-    LaunchedEffect(movie) {
-        val startedAt = withFrameMillis { it }
-        while (true) {
-            withFrameMillis { now ->
-                timeMs = (now - startedAt).coerceAtMost(duration)
-            }
-            if (timeMs >= duration) break
-        }
-        delay(100)
-        vm.finishSplash()
-    }
-
-    Box(Modifier.fillMaxSize().background(velvetBrush())) {
-        Canvas(Modifier.fillMaxSize()) {
-            val gif = movie ?: return@Canvas
-            gif.setTime((timeMs % duration).toInt())
-            val factor = (size.width / gif.width()).coerceAtMost(1.2f)
-            val dx = (size.width - gif.width() * factor) / 2f
-            val dy = (size.height - gif.height() * factor) / 2f
-            withTransform({
-                translate(dx, dy)
-                scale(factor, factor, pivot = Offset.Zero)
-            }) {
-                gif.draw(drawContext.canvas.nativeCanvas, 0f, 0f)
+    Box(Modifier.fillMaxSize().background(Velvet)) {
+        Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+            AndroidView(
+                modifier = Modifier.fillMaxHeight().aspectRatio(4f / 7f),
+                factory = { ctx ->
+                    VideoView(ctx).apply {
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        setVideoURI(
+                            Uri.parse("android.resource://${ctx.packageName}/${R.raw.arriving_now_welcome}")
+                        )
+                        setOnPreparedListener { player ->
+                            player.isLooping = false
+                            player.setVolume(1f, 1f)
+                            ready = true
+                            start()
+                        }
+                        setOnCompletionListener { vm.finishSplash() }
+                        setOnErrorListener { _, _, _ ->
+                            failed = true
+                            true
+                        }
+                    }
+                },
+                onRelease = { view -> view.stopPlayback() },
+            )
+            if (!ready && !failed) {
+                com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 110.dp)
             }
         }
         Box(
@@ -455,7 +442,7 @@ fun LoginScreen(vm: AppViewModel) {
                 "رقم الجوال أو اسم المستخدم",
                 identifier,
                 { identifier = it },
-                placeholder = "05X XXX XXXX أو احمد محسون",
+                placeholder = "",
             )
             Spacer(Modifier.height(10.dp))
             LabeledField("كلمة المرور", password, { password = it }, placeholder = "••••••••", password = true)
@@ -483,21 +470,19 @@ fun LoginScreen(vm: AppViewModel) {
                 onClick = { vm.passwordLogin(identifier, password, rememberLogin) },
                 enabled = identifier.isNotBlank() && password.isNotBlank(),
             )
-            if (com.arrivingnow.app.data.SessionStore.hasSaved()) {
-                Spacer(Modifier.height(8.dp))
-                GhostButton(
-                    "الدخول بالبصمة",
-                    icon = AppIcons.lock,
-                    onClick = {
-                        val intent = keyguard.createConfirmDeviceCredentialIntent(
-                            "الدخول بالبصمة",
-                            "أكد هويتك للدخول إلى واصل الآن",
-                        )
-                        if (intent != null) credentialLauncher.launch(intent)
-                        else vm.notify("الجهاز لا يدعم التحقق بالبصمة أو قفل الشاشة")
-                    },
-                )
-            }
+            Spacer(Modifier.height(8.dp))
+            GhostButton(
+                "الدخول بالبصمة",
+                icon = AppIcons.lock,
+                onClick = {
+                    val intent = keyguard.createConfirmDeviceCredentialIntent(
+                        "الدخول بالبصمة",
+                        "أكد هويتك للدخول إلى واصل الآن",
+                    )
+                    if (intent != null) credentialLauncher.launch(intent)
+                    else vm.notify("الجهاز لا يدعم التحقق بالبصمة أو قفل الشاشة")
+                },
+            )
         }
 
         Spacer(Modifier.height(12.dp))
@@ -511,14 +496,6 @@ fun LoginScreen(vm: AppViewModel) {
                 modifier = Modifier.clickable { vm.navigate(Screen.Register) },
             )
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "تجربة سريعة: 777123456 / 123456",
-            style = MaterialTheme.typography.labelSmall,
-            color = TextSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
 
         Spacer(Modifier.height(10.dp))
         Spacer(Modifier.height(18.dp))
@@ -556,11 +533,12 @@ fun RegisterScreen(vm: AppViewModel) {
         Spacer(Modifier.height(18.dp))
         LabeledField("الاسم الكامل", name, { name = it }, placeholder = "مثال: أحمد علي")
         Spacer(Modifier.height(12.dp))
-        PhoneField(
-            value = phone,
-            onValueChange = { phone = it },
-            countryCode = vm.countryCode,
-            onCountryCodeChange = { vm.changeCountryCode(it) },
+        LabeledField(
+            "رقم الجوال (9 أرقام)",
+            phone,
+            { phone = it.filter { c -> c.isDigit() }.take(9) },
+            keyboardType = KeyboardType.Phone,
+            ltr = true,
         )
         Spacer(Modifier.height(14.dp))
         Text("نوع الحساب", style = MaterialTheme.typography.labelMedium, color = Ink)
