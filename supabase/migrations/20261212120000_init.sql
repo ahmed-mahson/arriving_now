@@ -142,7 +142,11 @@ begin
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', ''),
     new.phone,
-    coalesce((new.raw_user_meta_data->>'role')::app_role, 'customer'),
+    case
+      when new.raw_user_meta_data->>'role' in ('customer', 'merchant', 'courier')
+        then (new.raw_user_meta_data->>'role')::app_role
+      else 'customer'
+    end,
     false
   ) on conflict (id) do nothing;
   return new;
@@ -172,9 +176,25 @@ alter table public.commission_settings enable row level security;
 drop policy if exists "profiles self read" on public.profiles;
 create policy "profiles self read" on public.profiles for select using (id = auth.uid() or public.is_admin());
 drop policy if exists "profiles self update" on public.profiles;
-create policy "profiles self update" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid() and role = (select role from public.profiles p where p.id = auth.uid()));
+create policy "profiles self update" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 drop policy if exists "profiles admin all" on public.profiles;
 create policy "profiles admin all" on public.profiles for all using (public.is_admin()) with check (public.is_admin());
+
+-- ŸÖŸÜÿπ ÿßŸÑŸÖÿ≥ÿ™ÿÆÿØŸÖ ŸÖŸÜ ÿ™ÿ±ŸÇŸäÿ© ŸÜŸÅÿ≥Ÿá ÿ£Ÿà ÿ™ÿ∫ŸäŸäÿ± ÿ≠ÿßŸÑÿ© ÿßŸÑÿßÿπÿ™ŸÖÿßÿØ
+create or replace function public.protect_profile_fields()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    new.role := old.role;
+    new.approved := old.approved;
+    new.phone := old.phone;
+  end if;
+  return new;
+end; $$;
+
+drop trigger if exists protect_profile_fields on public.profiles;
+create trigger protect_profile_fields before update on public.profiles
+  for each row execute function public.protect_profile_fields();
 
 drop policy if exists "stores public read" on public.stores;
 create policy "stores public read" on public.stores for select using (true);
@@ -213,6 +233,7 @@ create policy "order items parties" on public.order_items for select using (
     or exists (select 1 from public.stores s where s.id = o.store_id and s.owner_id = auth.uid())
     or public.is_admin()))
 );
+drop policy if exists "order items insert" on public.order_items;
 create policy "order items insert" on public.order_items for insert with check (
   exists (select 1 from public.orders o where o.id = order_id and o.customer_id = auth.uid())
 );
@@ -232,8 +253,14 @@ drop policy if exists "commission admin write" on public.commission_settings;
 create policy "commission admin write" on public.commission_settings for update using (public.is_admin());
 
 -- ---------------------------------------------------------------- ŸÑÿ≠ÿ∏Ÿä + ŸÅŸáÿßÿ±ÿ≥
-alter publication supabase_realtime add table public.orders;
-alter publication supabase_realtime add table public.order_items;
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'orders') then
+    alter publication supabase_realtime add table public.orders;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'order_items') then
+    alter publication supabase_realtime add table public.order_items;
+  end if;
+end $$;
 
 create index if not exists orders_status_idx on public.orders(status);
 create index if not exists orders_store_idx on public.orders(store_id);
@@ -242,7 +269,7 @@ create index if not exists menu_store_idx on public.menu_items(store_id);
 create index if not exists stores_location_idx on public.stores using gist(location);
 create index if not exists orders_location_idx on public.orders using gist(location);
 
--- ---------------------------------------------------------------- ≈⁄œ«œ«  «·‰Ÿ«„ Ê«·„«·Ì… Ê«·„Õ ÊÏ
+-- ---------------------------------------------------------------- ÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩ ÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩ ÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩ ÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩ
 create table if not exists public.system_settings (
   id int primary key default 1 check (id = 1),
   base_delivery_fee numeric not null default 500,
@@ -328,3 +355,13 @@ create policy "settlements admin" on public.financial_settlements for all using 
 
 drop policy if exists "assistants admin" on public.assistants;
 create policy "assistants admin" on public.assistants for all using (public.is_admin()) with check (public.is_admin());
+
+-- ---------------------------------------------------------------- Õ”«» „œÌ— «·‰Ÿ«„
+-- Ì—»ÿ „” Œœ„ Auth «·„ÊÃÊœ (Â« › 771421919) »„·› √œ„‰ „⁄ „œ.
+-- √‰‘∆ «·„” Œœ„ √Ê·« „‰ Authentication > Users À„ ‘€¯· Â–« «·Ã“¡.
+insert into public.profiles (id, full_name, phone, role, approved)
+select u.id, '«Õ„œ „Õ”Ê‰', u.phone, 'admin', true
+from auth.users u
+where u.phone like '%771421919'
+on conflict (id) do update
+  set role = 'admin', approved = true, full_name = '«Õ„œ „Õ”Ê‰';
