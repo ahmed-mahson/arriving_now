@@ -47,6 +47,7 @@ data class MenuItem(
     val category: String,
     val description: String,
     val available: Boolean,
+    val imageUri: String? = null,
 )
 
 data class Offer(
@@ -81,7 +82,33 @@ data class PendingAccount(
     val phone: String,
     val role: UserRole,
     val approved: Boolean = false,
+    val password: String = "",
+    val email: String = "",
+    val active: Boolean = true,
 )
+
+/** مساعد مدير نظام بصلاحيات محددة. */
+data class Assistant(
+    val id: String,
+    val name: String,
+    val phone: String,
+    val password: String,
+    val permissions: Set<String>,
+)
+
+/** إعدادات التسعيرة والعمولات. */
+data class PricingConfig(
+    val baseDeliveryFee: Double = 500.0,
+    val perKmFee: Double = 200.0,
+    val driverCommission: Double = 0.80,
+    val storeCommission: Double = 0.10,
+)
+
+data class CategoryItem(val id: String, val name: String)
+
+data class BannerItem(val id: String, val title: String, val imageUri: String? = null)
+
+data class CouponItem(val id: String, val code: String, val value: Double, val active: Boolean = true)
 
 data class DeliveryOpportunity(
     val id: String,

@@ -70,8 +70,9 @@ import com.arrivingnow.app.ui.theme.WaterMist
 fun CourierHomeScreen(vm: AppViewModel) {
     val active = vm.activeDelivery()
     val earnings = vm.orders.filter { it.status == OrderStatus.Done }.sumOf { vm.settlementFor(it).driverNet }
-    ScreenColumn(bottomBar = { BottomNav(UserRole.Courier, 0) { vm.navigate(it) } }) {
-        VelvetHeader {
+    ScreenColumn(
+        header = {
+            VelvetHeader {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                     Icon(AppIcons.scooter, null, tint = Color.White)
@@ -91,7 +92,10 @@ fun CourierHomeScreen(vm: AppViewModel) {
                 KpiCard((if (active != null) 1 else 0).toString(), "توصيل نشط", Modifier.weight(1f), highlight = true)
                 KpiCard(earnings.money(), "أرباح اليوم", Modifier.weight(1f), highlight = true, tag = "ر.ي")
             }
-        }
+            }
+        },
+        bottomBar = { BottomNav(UserRole.Courier, 0) { vm.navigate(it) } },
+    ) {
         SectionTitle("التوصيل الحالي", actionLabel = if (active != null) "فتح" else null) { vm.navigate(Screen.CourierActive) }
         if (active == null) {
             EmptyCard("لا يوجد توصيل نشط الآن. اقبل عرضًا جديدًا للبدء.")

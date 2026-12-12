@@ -241,3 +241,90 @@ create index if not exists orders_courier_idx on public.orders(courier_id);
 create index if not exists menu_store_idx on public.menu_items(store_id);
 create index if not exists stores_location_idx on public.stores using gist(location);
 create index if not exists orders_location_idx on public.orders using gist(location);
+
+-- ---------------------------------------------------------------- ≈⁄œ«œ«  «·‰Ÿ«„ Ê«·„«·Ì… Ê«·„Õ ÊÏ
+create table if not exists public.system_settings (
+  id int primary key default 1 check (id = 1),
+  base_delivery_fee numeric not null default 500,
+  per_km_fee numeric not null default 200,
+  default_driver_commission numeric not null default 80,
+  default_store_commission numeric not null default 10
+);
+insert into public.system_settings (id) values (1) on conflict do nothing;
+
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  icon_url text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.banners (
+  id uuid primary key default gen_random_uuid(),
+  title text,
+  image_url text not null,
+  target_store_id uuid references public.stores(id) on delete set null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.coupons (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  discount_type text not null default 'percentage',
+  discount_value numeric not null,
+  expiry_date timestamptz,
+  is_active boolean not null default true
+);
+
+create table if not exists public.financial_settlements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles(id) on delete set null,
+  amount numeric not null,
+  transaction_type text not null,
+  notes text,
+  admin_id uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.assistants (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid references public.profiles(id) on delete cascade,
+  permissions text[] not null default '{}',
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.system_settings enable row level security;
+alter table public.categories enable row level security;
+alter table public.banners enable row level security;
+alter table public.coupons enable row level security;
+alter table public.financial_settlements enable row level security;
+alter table public.assistants enable row level security;
+
+drop policy if exists "settings public read" on public.system_settings;
+create policy "settings public read" on public.system_settings for select using (true);
+drop policy if exists "settings admin write" on public.system_settings;
+create policy "settings admin write" on public.system_settings for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "categories public read" on public.categories;
+create policy "categories public read" on public.categories for select using (true);
+drop policy if exists "categories admin write" on public.categories;
+create policy "categories admin write" on public.categories for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "banners public read" on public.banners;
+create policy "banners public read" on public.banners for select using (true);
+drop policy if exists "banners admin write" on public.banners;
+create policy "banners admin write" on public.banners for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "coupons public read" on public.coupons;
+create policy "coupons public read" on public.coupons for select using (true);
+drop policy if exists "coupons admin write" on public.coupons;
+create policy "coupons admin write" on public.coupons for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "settlements admin" on public.financial_settlements;
+create policy "settlements admin" on public.financial_settlements for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "assistants admin" on public.assistants;
+create policy "assistants admin" on public.assistants for all using (public.is_admin()) with check (public.is_admin());

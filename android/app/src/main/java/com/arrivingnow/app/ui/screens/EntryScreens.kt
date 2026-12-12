@@ -1,5 +1,13 @@
 package com.arrivingnow.app.ui.screens
 
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.media.MediaPlayer
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -20,6 +28,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +40,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,26 +53,23 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -72,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.arrivingnow.app.AppViewModel
 import com.arrivingnow.app.R
 import com.arrivingnow.app.data.UserRole
@@ -80,6 +89,7 @@ import com.arrivingnow.app.ui.components.AppIcons
 import com.arrivingnow.app.ui.components.BrandBar
 import com.arrivingnow.app.ui.components.Eyebrow
 import com.arrivingnow.app.ui.components.FilterTabs
+import com.arrivingnow.app.ui.components.GhostButton
 import com.arrivingnow.app.ui.components.GlassCard
 import com.arrivingnow.app.ui.components.LabeledField
 import com.arrivingnow.app.ui.components.PhoneField
@@ -102,51 +112,54 @@ import com.arrivingnow.app.ui.theme.WaterMist
 import com.arrivingnow.app.ui.theme.velvetBrush
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.max
 
 // ================================================================== الشاشة الافتتاحية المتحركة
 
 @Composable
 fun SplashScreen(vm: AppViewModel) {
     val context = LocalContext.current
-    val movie = remember {
-        runCatching {
-            context.resources.openRawResource(R.raw.arriving_now_logo_animation).use {
-                android.graphics.Movie.decodeStream(it)
-            }
-        }.getOrNull()
-    }
-    var timeMs by remember { mutableLongStateOf(0L) }
-    val duration = movie?.duration()?.toLong()?.takeIf { it > 0 } ?: 5150L
-    // تسريع طفيف: 1.35x مع تقليل زمن الظهور
-    val speed = 1.35f
-    val playedDuration = (duration / speed).toLong()
+    var ready by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val horn = remember { runCatching { MediaPlayer.create(context, R.raw.motorcycle_horn) }.getOrNull() }
 
-    LaunchedEffect(movie) {
-        val startedAt = withFrameMillis { it }
-        while (true) {
-            withFrameMillis { now ->
-                timeMs = (now - startedAt).coerceAtMost(playedDuration)
-            }
-            if (timeMs >= playedDuration) break
-        }
-        delay(100)
-        vm.finishSplash()
+    DisposableEffect(Unit) {
+        onDispose { runCatching { horn?.release() } }
     }
+    LaunchedEffect(ready) {
+        if (ready) {
+            delay(1700) // لحظة وصول الدراجة النارية تقريبًا
+            runCatching { horn?.start() }
+        }
+    }
+    LaunchedEffect(failed) { if (failed) vm.finishSplash() }
 
     Box(Modifier.fillMaxSize().background(Color.White)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val gif = movie ?: return@Canvas
-            gif.setTime(((timeMs * speed).toLong() % duration).toInt())
-            // عرض بعرض الشاشة فقط (بدون تكبير مفرط) للحفاظ على وضوح الحركة
-            val factor = size.width / gif.width()
-            val dx = (size.width - gif.width() * factor) / 2f
-            val dy = (size.height - gif.height() * factor) / 2f
-            withTransform({
-                translate(dx, dy)
-                scale(factor, factor, pivot = Offset.Zero)
-            }) {
-                gif.draw(drawContext.canvas.nativeCanvas, 0f, 0f)
+        Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().aspectRatio(4f / 7f),
+                factory = { ctx ->
+                    VideoView(ctx).apply {
+                        setBackgroundColor(android.graphics.Color.WHITE)
+                        setVideoURI(
+                            Uri.parse("android.resource://${ctx.packageName}/${R.raw.arriving_now_welcome}")
+                        )
+                        setOnPreparedListener { player ->
+                            player.isLooping = false
+                            player.setVolume(1f, 1f)
+                            ready = true
+                            start()
+                        }
+                        setOnCompletionListener { vm.finishSplash() }
+                        setOnErrorListener { _, _, _ ->
+                            failed = true
+                            true
+                        }
+                    }
+                },
+                onRelease = { view -> view.stopPlayback() },
+            )
+            if (!ready && !failed) {
+                com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 110.dp)
             }
         }
         SplashFooter(Modifier.align(Alignment.BottomCenter))
@@ -257,7 +270,7 @@ fun OnboardingScreen(vm: AppViewModel) {
             onClick = {
                 when {
                     vm.onboardingStep < 2 -> vm.nextOnboarding()
-                    else -> vm.navigate(Screen.RoleSelection)
+                    else -> vm.navigate(Screen.Login)
                 }
             },
         )
@@ -276,7 +289,7 @@ fun OnboardingScreen(vm: AppViewModel) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = Velvet,
                     fontWeight = FontWeight.W700,
-                    modifier = Modifier.clickable { vm.navigate(Screen.RoleSelection) },
+                    modifier = Modifier.clickable { vm.navigate(Screen.Login) },
                 )
             }
         }
@@ -393,8 +406,24 @@ private fun RoleCard(
 
 @Composable
 fun LoginScreen(vm: AppViewModel) {
-    var phoneText by remember { mutableStateOf("") }
-    var dialog by remember { mutableStateOf<String?>(null) }
+    var identifier by remember { mutableStateOf(com.arrivingnow.app.data.SessionStore.savedIdentifier() ?: "") }
+    var password by remember { mutableStateOf("") }
+    var rememberLogin by remember { mutableStateOf(com.arrivingnow.app.data.SessionStore.hasSaved()) }
+
+    var realOpen by remember { mutableStateOf(false) }
+    var realEmail by remember { mutableStateOf("") }
+    var realPassword by remember { mutableStateOf("") }
+    var realBusy by remember { mutableStateOf(false) }
+    var realNote by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    val context = LocalContext.current
+    val keyguard = remember { context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager }
+    val credentialLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            if (!vm.loginWithSavedSession()) vm.notify("لا توجد جلسة محفوظة على هذا الجهاز")
+        }
+    }
 
     ScreenColumn {
         Spacer(Modifier.height(8.dp))
@@ -402,76 +431,68 @@ fun LoginScreen(vm: AppViewModel) {
         Spacer(Modifier.height(14.dp))
         StepProgress(step = 2)
         Spacer(Modifier.height(22.dp))
-        Eyebrow("أهلاً بعودتك")
+        Eyebrow("أهلًا بعودتك")
         Spacer(Modifier.height(10.dp))
         Text("سجّل دخولك وواصل", style = MaterialTheme.typography.headlineMedium, color = Ink)
         Spacer(Modifier.height(8.dp))
-        Text("أدخل رقم جوالك لنرسل لك رمز تحقق آمن.", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+        Text(
+            "ادخل برقم جوالك أو اسم المستخدم وكلمة المرور.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+        )
+        Spacer(Modifier.height(18.dp))
 
-        Spacer(Modifier.height(16.dp))
-        Row(
-            Modifier
-                .clip(CircleShape)
-                .background(AquaAccent.copy(alpha = 0.16f))
-                .border(1.dp, GlassBorderAqua, CircleShape)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                when (vm.role) {
-                    UserRole.Courier -> AppIcons.scooter
-                    UserRole.Customer -> AppIcons.cart
-                    else -> AppIcons.store
-                },
-                null,
-                tint = Velvet,
-                modifier = Modifier.size(16.dp),
+        GlassCard {
+            LabeledField(
+                "رقم الجوال أو اسم المستخدم",
+                identifier,
+                { identifier = it },
+                placeholder = "05X XXX XXXX أو احمد محسون",
             )
-            Spacer(Modifier.width(6.dp))
-            Text(vm.role?.label ?: "اختر الدور", style = MaterialTheme.typography.labelMedium, color = Velvet)
-            Text(" · ", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-            Text(
-                "تغيير",
-                style = MaterialTheme.typography.labelMedium,
-                color = VelvetSheen,
-                modifier = Modifier.clickable { vm.changeRole() },
+            Spacer(Modifier.height(10.dp))
+            LabeledField("كلمة المرور", password, { password = it }, placeholder = "••••••••", password = true)
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = rememberLogin,
+                    onCheckedChange = { rememberLogin = it },
+                    colors = CheckboxDefaults.colors(checkedColor = Velvet),
+                )
+                Text("حفظ تسجيل الدخول", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "نسيت كلمة المرور؟",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Velvet,
+                    modifier = Modifier.clickable {
+                        vm.notify("اطلب من مدير النظام تصفير كلمة المرور من لوحة الإدارة")
+                    },
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            PrimaryButton(
+                text = "دخول",
+                onClick = { vm.passwordLogin(identifier, password, rememberLogin) },
+                enabled = identifier.isNotBlank() && password.isNotBlank(),
             )
+            if (com.arrivingnow.app.data.SessionStore.hasSaved()) {
+                Spacer(Modifier.height(8.dp))
+                GhostButton(
+                    "الدخول بالبصمة",
+                    icon = AppIcons.lock,
+                    onClick = {
+                        val intent = keyguard.createConfirmDeviceCredentialIntent(
+                            "الدخول بالبصمة",
+                            "أكد هويتك للدخول إلى واصل الآن",
+                        )
+                        if (intent != null) credentialLauncher.launch(intent)
+                        else vm.notify("الجهاز لا يدعم التحقق بالبصمة أو قفل الشاشة")
+                    },
+                )
+            }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Image(
-            painter = painterResource(R.drawable.arriving_now_logo),
-            contentDescription = null,
-            modifier = Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).align(Alignment.CenterHorizontally),
-            contentScale = ContentScale.Crop,
-        )
-        Spacer(Modifier.height(20.dp))
-
-        PhoneField(
-            value = phoneText,
-            onValueChange = {
-                phoneText = it
-                vm.clearPhoneError()
-            },
-            countryCode = vm.countryCode,
-            onCountryCodeChange = { vm.changeCountryCode(it) },
-            isError = vm.phoneError,
-        )
-
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "بالمتابعة، أنت توافق على الشروط والأحكام وسياسة الخصوصية.",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(18.dp))
-        PrimaryButton(
-            text = "إرسال رمز التحقق",
-            onClick = { vm.submitPhone(phoneText) },
-        )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Text("ليس لديك حساب؟ ", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             Text(
@@ -482,56 +503,97 @@ fun LoginScreen(vm: AppViewModel) {
                 modifier = Modifier.clickable { vm.navigate(Screen.Register) },
             )
         }
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppIcons.lock, null, tint = TextSecondary, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("بياناتك محمية وتسجيلك بسيط", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "تجربة سريعة: 777123456 / 123456",
+            style = MaterialTheme.typography.labelSmall,
+            color = TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
         Spacer(Modifier.height(10.dp))
-        var adminOpen by remember { mutableStateOf(false) }
-        var adminUser by remember { mutableStateOf("") }
-        var adminPass by remember { mutableStateOf("") }
-        TextButton(onClick = { adminOpen = !adminOpen }, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = { realOpen = !realOpen }, modifier = Modifier.fillMaxWidth()) {
             Text(
-                if (adminOpen) "إخفاء دخول الإدارة" else "دخول مدير النظام",
-                color = TextSecondary,
+                if (realOpen) "إخفاء دخول Supabase" else "تسجيل الدخول بالبريد الإلكتروني",
+                color = Velvet,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (adminOpen) {
+        if (realOpen) {
             GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(AppIcons.person, null, tint = Velvet, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("لوحة الإدارة", style = MaterialTheme.typography.titleSmall, color = Ink)
-                }
-                Spacer(Modifier.height(10.dp))
-                LabeledField("اسم المستخدم", adminUser, { adminUser = it }, placeholder = "احمد محسون")
+                LabeledField(
+                    "البريد الإلكتروني",
+                    realEmail,
+                    { realEmail = it.trim() },
+                    placeholder = "name@example.com",
+                    keyboardType = KeyboardType.Email,
+                    ltr = true,
+                )
                 Spacer(Modifier.height(8.dp))
-                LabeledField("كلمة المرور", adminPass, { adminPass = it }, placeholder = "••••••••", password = true)
+                LabeledField("كلمة المرور", realPassword, { realPassword = it }, password = true)
+                if (realNote != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(realNote!!, style = MaterialTheme.typography.bodySmall, color = com.arrivingnow.app.ui.theme.ErrorRed)
+                }
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton("دخول الإدارة", onClick = { vm.adminLogin(adminUser, adminPass) })
+                if (realBusy) {
+                    Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.Center) {
+                        com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 56.dp)
+                    }
+                } else {
+                    PrimaryButton("دخول", onClick = {
+                        if (realEmail.isBlank() || realPassword.isBlank()) {
+                            realNote = "أدخل البريد وكلمة المرور"
+                        } else {
+                            realBusy = true
+                            realNote = null
+                            scope.launch {
+                                when (val result = com.arrivingnow.app.data.SupabaseClient.signIn(realEmail, realPassword)) {
+                                    is com.arrivingnow.app.data.SupaResult.Success -> {
+                                        val session = result.value
+                                        vm.saveSupaSession(session)
+                                        var roleName = session.role ?: "customer"
+                                        var approved = true
+                                        when (val profile = com.arrivingnow.app.data.SupabaseClient.select(
+                                            "profiles",
+                                            "id=eq.${session.userId}&select=approved,role",
+                                            session.accessToken,
+                                        )) {
+                                            is com.arrivingnow.app.data.SupaResult.Success -> if (profile.value.length() > 0) {
+                                                val row = profile.value.getJSONObject(0)
+                                                approved = row.optBoolean("approved", true)
+                                                roleName = row.optString("role", roleName)
+                                            }
+                                            is com.arrivingnow.app.data.SupaResult.Failure -> Unit
+                                        }
+                                        if (!approved) {
+                                            realNote = "حسابك بانتظار موافقة مدير النظام"
+                                        } else if (roleName == "admin") {
+                                            vm.openAdminRoot()
+                                            if (rememberLogin) com.arrivingnow.app.data.SessionStore.save(session.email, "ADMIN")
+                                        } else {
+                                            val target = when (roleName) {
+                                                "merchant" -> UserRole.Merchant
+                                                "courier" -> UserRole.Courier
+                                                else -> UserRole.Customer
+                                            }
+                                            vm.openHomeFor(target)
+                                            if (rememberLogin) com.arrivingnow.app.data.SessionStore.save(session.email, target.name.uppercase())
+                                            vm.notify("مرحبًا ${session.fullName ?: ""}")
+                                        }
+                                    }
+                                    is com.arrivingnow.app.data.SupaResult.Failure -> realNote = result.message
+                                }
+                                realBusy = false
+                            }
+                        }
+                    })
+                }
             }
+            Spacer(Modifier.height(10.dp))
         }
         Spacer(Modifier.height(18.dp))
-    }
-
-    if (dialog != null) {
-        AlertDialog(
-            onDismissRequest = { dialog = null },
-            confirmButton = { TextButton(onClick = { dialog = null }) { Text("حسنًا") } },
-            title = { Text(dialog!!) },
-            text = {
-                Text(
-                    if (dialog == "الشروط والأحكام") {
-                        "باستخدامك واصل الآن توافق على تقديم بيانات صحيحة عن متجرك أو حسابك كمندوب توصيل، وعلى الالتزام بقواعد المنصة."
-                    } else {
-                        "تحمي واصل الآن بياناتك، ولا تشارك موقع التوصيل إلا أثناء تنفيذ الطلب وبموافقتك."
-                    }
-                )
-            },
-        )
     }
 }
 
@@ -541,6 +603,11 @@ fun LoginScreen(vm: AppViewModel) {
 fun RegisterScreen(vm: AppViewModel) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var authNote by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val roles = listOf(UserRole.Customer, UserRole.Merchant, UserRole.Courier)
     val labels = listOf("عميل", "صاحب متجر أو مطعم", "مندوب توصيل")
     var roleIndex by remember { mutableStateOf(roles.indexOf(vm.role ?: UserRole.Customer).coerceAtLeast(0)) }
@@ -574,11 +641,69 @@ fun RegisterScreen(vm: AppViewModel) {
         Text("نوع الحساب", style = MaterialTheme.typography.labelMedium, color = Ink)
         Spacer(Modifier.height(7.dp))
         FilterTabs(labels, roleIndex, onSelect = { roleIndex = it })
-        Spacer(Modifier.height(22.dp))
-        PrimaryButton(
-            text = "إنشاء الحساب",
-            onClick = { vm.registerAccount(name, phone, roles[roleIndex], vm.countryCode) },
+        Spacer(Modifier.height(14.dp))
+        LabeledField(
+            "البريد الإلكتروني",
+            email,
+            { email = it.trim() },
+            placeholder = "name@example.com",
+            keyboardType = KeyboardType.Email,
+            ltr = true,
         )
+        Spacer(Modifier.height(10.dp))
+        LabeledField(
+            "كلمة المرور",
+            password,
+            { password = it },
+            placeholder = "6 أحرف على الأقل",
+            password = true,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "يُنشأ الحساب الحقيقي على Supabase، ثم يُفعّل بعد تأكيد البريد وموافقة مدير النظام.",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
+        )
+        if (authNote != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(authNote!!, style = MaterialTheme.typography.bodySmall, color = com.arrivingnow.app.ui.theme.ErrorRed)
+        }
+        Spacer(Modifier.height(18.dp))
+        if (busy) {
+            Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
+                com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 64.dp)
+            }
+        } else {
+            PrimaryButton(
+                text = "إنشاء الحساب",
+                onClick = {
+                    val selected = roles[roleIndex]
+                    if (email.isBlank() || password.length < 6) {
+                        authNote = "أدخل بريدًا إلكترونيًا صحيحًا وكلمة مرور من 6 أحرف على الأقل"
+                    } else {
+                        authNote = null
+                        busy = true
+                        scope.launch {
+                            when (val result = com.arrivingnow.app.data.SupabaseClient.signUp(
+                                email = email,
+                                password = password,
+                                fullName = name,
+                                phone = "${vm.countryCode} ${phone.filter { it.isDigit() }}",
+                                role = selected.name.lowercase(),
+                            )) {
+                                is com.arrivingnow.app.data.SupaResult.Success -> {
+                                    if (vm.registerAccount(name, phone, selected, vm.countryCode, password, email)) {
+                                        vm.notify(result.value)
+                                    }
+                                }
+                                is com.arrivingnow.app.data.SupaResult.Failure -> authNote = result.message
+                            }
+                            busy = false
+                        }
+                    }
+                },
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Text(
             "بالإنشاء أنت توافق على الشروط وسياسة الخصوصية، وسيتم التحقق من الحساب بموافقة الإدارة.",

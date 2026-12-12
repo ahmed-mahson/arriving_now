@@ -1,23 +1,50 @@
 # ربط Supabase
 
-المشروع المطلوب: `fndyygmbwutomxxnbjly`  
-اللوحة: https://supabase.com/dashboard/project/fndyygmbwutomxxnbjly
+المشروع: `fndyygmbwutomxxnbjly`  
+اللوحة: https://supabase.com/dashboard/project/fndyygmbwutomxxnbjly  
+المفتاح العام (publishable) مُضمّن في التطبيق في `android/app/src/main/java/com/arrivingnow/app/data/Supabase.kt`.
 
-## ما الذي يحتاج مفاتيح؟
+## ما الموجود الآن
 
-الوصول إلى مشروع Supabase يتطلب مفاتيح المشروع (Project URL + anon key + service role key) أو صلاحية دخول للوحة. هذه المفاتيح غير متوفرة داخل المستودع، ولهذا فإن التطبيق الحالي يعمل ببيانات تجريبية محلية، وشاشة الإدارة تفتح اللوحة في المتصفح فقط.
+- تسجيل ودخول حقيقي بالبريد وكلمة المرور عبر `Supabase Auth` (REST).
+- نماذج قراءة للجداول في `SupabaseModels.kt`.
+- مخطط قاعدة البيانات الكامل في `schema.sql` والهجرة `migrations/20261212120000_init.sql`.
+- التطبيق يعمل أيضًا ببيانات محلية تجريبية إذا لم تكن الجداول منشورة بعد.
+
+## ما الذي لا يمكن عمله بالمفتاح العام فقط؟
+
+المفتاح `publishable` مخصص لواجهات التطبيق، ولا يسمح بتعديل بنية قاعدة البيانات أو إدارة المستخدمين من لوحة التحكم. لتنفيذ:
+
+```bash
+supabase link --project-ref fndyygmbwutomxxnbjly
+supabase db push
+```
+
+تحتاج إلى:
+
+1. تثبيت Supabase CLI.
+2. تسجيل الدخول: `supabase login` أو متغير `SUPABASE_ACCESS_TOKEN`.
+3. كلمة مرور قاعدة البيانات عند `supabase link` (أو `SUPABASE_DB_PASSWORD`).
+
+هذه الأسرار غير متوفرة في المستودع، ولهذا لم تُنفّذ الهجرة بعد.
 
 ## خطوات التفعيل
 
-1. من لوحة Supabase افتح **SQL Editor** وشغّل الملف `schema.sql`.
+1. من لوحة Supabase افتح **SQL Editor** وشغّل `schema.sql` (أو نفّذ الهجرة بعد الربط).
 2. من **Authentication > Users** أنشئ حساب مدير النظام (هاتف `+967771421919` أو بريد)، ثم:
    ```sql
    update public.profiles
    set role = 'admin', approved = true, full_name = 'احمد محسون'
    where phone = '+967771421919';
    ```
-3. من **Authentication > Providers** فعّل تسجيل الدخول برقم الهاتف (SMS) أو البريد.
-4. أضف `SUPABASE_URL` و`SUPABASE_ANON_KEY` إلى إعدادات التطبيق عند ربطه (لم تُضف بعد).
-5. حساب المطور/الدعم: `734840710`، واتساب `771421919`.
+3. فعّل **Email** (مفعّل حاليًا) و/أو **Phone** من Authentication > Providers. المصادقة بالهاتف تحتاج مزود SMS.
+4. أضف البريد وكلمة المرور من التطبيق عبر شاشة «إنشاء حساب» ثم أكد البريد.
 
-> ملاحظة: كلمة مرور الأدمن التجريبية في التطبيق الحالي تُستخدم للدخول المحلي فقط. في Supabase لا تُخزّن كلمات المرور نصًا صريحًا؛ تُدار عبر Supabase Auth.
+## حسابات التطبيق المحلية (تجريبي)
+
+- الأدمن: `771421919` أو `احمد محسون` / كلمة المرور `734840710`.
+- المتجر: `777123456` / `123456`.
+- المندوب: `770555222` / `123456`.
+- العميل: `777000111` / `123456`.
+
+> في الإنتاج لا تُخزّن كلمات المرور محليًا؛ تُدار عبر Supabase Auth.

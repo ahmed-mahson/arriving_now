@@ -196,10 +196,12 @@ fun ScreenColumn(
     modifier: Modifier = Modifier,
     scrollable: Boolean = true,
     horizontalPadding: Dp = 22.dp,
+    header: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(ScreenGradient).imePadding()) {
+        header?.invoke()
         val contentModifier = if (scrollable) {
             Modifier.weight(1f).verticalScroll(rememberScrollState())
         } else {

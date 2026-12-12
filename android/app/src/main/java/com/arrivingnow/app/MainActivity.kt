@@ -53,6 +53,7 @@ import com.arrivingnow.app.ui.theme.ArrivingNowTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.arrivingnow.app.data.SessionStore.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             ArrivingNowTheme {

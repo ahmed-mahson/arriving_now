@@ -57,6 +57,7 @@ import com.arrivingnow.app.ui.components.ScreenColumn
 import com.arrivingnow.app.ui.components.SecondaryButton
 import com.arrivingnow.app.ui.components.SectionTitle
 import com.arrivingnow.app.ui.components.StatusChip
+import com.arrivingnow.app.ui.components.UriImage
 import com.arrivingnow.app.ui.components.VelvetHeader
 import com.arrivingnow.app.ui.theme.AquaAccent
 import com.arrivingnow.app.ui.theme.AquaCyan
@@ -77,8 +78,9 @@ fun MerchantHomeScreen(vm: AppViewModel) {
     val activeCount = orders.count { it.status == OrderStatus.Preparing || it.status == OrderStatus.OnWay }
     val done = orders.filter { it.status == OrderStatus.Done }
     val sales = done.sumOf { it.itemsTotal }
-    ScreenColumn(bottomBar = { BottomNav(UserRole.Merchant, 0) { vm.navigate(it) } }) {
-        VelvetHeader {
+    ScreenColumn(
+        header = {
+            VelvetHeader {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                     Icon(AppIcons.store, null, tint = Color.White)
@@ -98,7 +100,10 @@ fun MerchantHomeScreen(vm: AppViewModel) {
                 KpiCard(activeCount.toString(), "قيد التنفيذ", Modifier.weight(1f), highlight = true, tag = "نشط", onClick = { vm.navigate(Screen.MerchantOrders) })
                 KpiCard(sales.money(), "مبيعات اليوم", Modifier.weight(1f), highlight = true, tag = "ر.ي")
             }
-        }
+            }
+        },
+        bottomBar = { BottomNav(UserRole.Merchant, 0) { vm.navigate(it) } },
+    ) {
         SectionTitle("إجراءات سريعة")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickAction("القائمة", AppIcons.list, Modifier.weight(1f)) { vm.navigate(Screen.MerchantMenu) }
@@ -250,9 +255,11 @@ fun MerchantMenuScreen(vm: AppViewModel) {
         vm.menu.forEach { item ->
             GlassCard(padding = 14.dp, onClick = { vm.navigate(Screen.MerchantMenuForm(item.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(WaterMist), contentAlignment = Alignment.Center) {
-                        Icon(AppIcons.restaurant, null, tint = Velvet)
-                    }
+                    UriImage(
+                        uriString = item.imageUri,
+                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(WaterMist),
+                        fallback = { Icon(AppIcons.restaurant, null, tint = Velvet) },
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.titleSmall, color = Ink)

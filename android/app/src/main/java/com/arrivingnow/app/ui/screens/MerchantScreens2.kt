@@ -42,6 +42,7 @@ import com.arrivingnow.app.ui.components.BottomNav
 import com.arrivingnow.app.ui.components.EmptyCard
 import com.arrivingnow.app.ui.components.GhostButton
 import com.arrivingnow.app.ui.components.GlassCard
+import com.arrivingnow.app.ui.components.ImagePickerBox
 import com.arrivingnow.app.ui.components.InfoRow
 import com.arrivingnow.app.ui.components.KpiCard
 import com.arrivingnow.app.ui.components.LabeledField
@@ -217,6 +218,7 @@ fun MenuItemFormScreen(vm: AppViewModel, itemId: String?) {
     var price by remember { mutableStateOf(existing?.price?.toString() ?: "") }
     var category by remember { mutableStateOf(existing?.category ?: "") }
     var description by remember { mutableStateOf(existing?.description ?: "") }
+    var imageUri by remember { mutableStateOf(existing?.imageUri) }
 
     ScreenColumn {
         AppTopBar(
@@ -224,6 +226,13 @@ fun MenuItemFormScreen(vm: AppViewModel, itemId: String?) {
             subtitle = "بيانات الصنف والسعر",
             onBack = { vm.goBack() },
         )
+        ImagePickerBox(
+            uriString = imageUri,
+            onPicked = { imageUri = it },
+            modifier = Modifier.fillMaxWidth().height(130.dp),
+            label = "إضافة صورة الصنف",
+        )
+        Spacer(Modifier.height(12.dp))
         GlassCard {
             LabeledField("اسم الصنف", name, { name = it }, placeholder = "برجر مزدوج")
             Spacer(Modifier.height(10.dp))
@@ -241,7 +250,7 @@ fun MenuItemFormScreen(vm: AppViewModel, itemId: String?) {
         }
         Spacer(Modifier.height(14.dp))
         PrimaryButton("حفظ الصنف", onClick = {
-            val ok = vm.saveMenuItem(itemId, name, price.toDoubleOrNull() ?: 0.0, category, description)
+            val ok = vm.saveMenuItem(itemId, name, price.toDoubleOrNull() ?: 0.0, category, description, imageUri)
             if (ok) vm.goBack()
         })
         if (existing != null) {
@@ -262,6 +271,13 @@ fun MerchantStoreScreen(vm: AppViewModel) {
     var hours by remember { mutableStateOf("9:00 ص - 12:00 م") }
     ScreenColumn {
         AppTopBar("إعدادات المتجر", "معلومات النشاط", onBack = { vm.goBack() })
+        ImagePickerBox(
+            uriString = vm.storeImageUri,
+            onPicked = { vm.setStoreImage(it) },
+            modifier = Modifier.fillMaxWidth().height(150.dp),
+            label = "إضافة صورة المتجر",
+        )
+        Spacer(Modifier.height(12.dp))
         GlassCard {
             LabeledField("اسم المتجر", name, { name = it })
             Spacer(Modifier.height(10.dp))

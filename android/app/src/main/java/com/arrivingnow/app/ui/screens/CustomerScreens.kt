@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +48,7 @@ import com.arrivingnow.app.ui.components.OrderCard
 import com.arrivingnow.app.ui.components.PrimaryButton
 import com.arrivingnow.app.ui.components.ScreenColumn
 import com.arrivingnow.app.ui.components.SectionTitle
+import com.arrivingnow.app.ui.components.UriImage
 import com.arrivingnow.app.ui.components.VelvetHeader
 import com.arrivingnow.app.ui.theme.AquaAccent
 import com.arrivingnow.app.ui.theme.ErrorRed
@@ -101,9 +103,11 @@ fun CustomerHomeScreen(vm: AppViewModel) {
 
         GlassCard(padding = 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(38.dp).clip(CircleShape).background(WaterMist), contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.restaurant, null, tint = Velvet)
-                }
+                UriImage(
+                    uriString = vm.storeImageUri,
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(WaterMist),
+                    fallback = { Icon(AppIcons.restaurant, null, tint = Velvet) },
+                )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("مطعم البيت الشامي", style = MaterialTheme.typography.titleSmall, color = Ink)
@@ -116,6 +120,12 @@ fun CustomerHomeScreen(vm: AppViewModel) {
         items.forEach { item ->
             GlassCard(padding = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    UriImage(
+                        uriString = item.imageUri,
+                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(WaterMist),
+                        fallback = { Icon(AppIcons.restaurant, null, tint = Velvet) },
+                    )
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.titleSmall, color = Ink)
                         Text(item.description, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
