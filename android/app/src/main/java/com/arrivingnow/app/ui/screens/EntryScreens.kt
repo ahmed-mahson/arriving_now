@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -120,26 +121,16 @@ fun SplashScreen(vm: AppViewModel) {
     val context = LocalContext.current
     var ready by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    val horn = remember { runCatching { MediaPlayer.create(context, R.raw.motorcycle_horn) }.getOrNull() }
 
-    DisposableEffect(Unit) {
-        onDispose { runCatching { horn?.release() } }
-    }
-    LaunchedEffect(ready) {
-        if (ready) {
-            delay(1700) // لحظة وصول الدراجة النارية تقريبًا
-            runCatching { horn?.start() }
-        }
-    }
     LaunchedEffect(failed) { if (failed) vm.finishSplash() }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Velvet)) {
         Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
             AndroidView(
-                modifier = Modifier.fillMaxWidth().aspectRatio(4f / 7f),
+                modifier = Modifier.fillMaxHeight().aspectRatio(4f / 7f),
                 factory = { ctx ->
                     VideoView(ctx).apply {
-                        setBackgroundColor(android.graphics.Color.WHITE)
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
                         setVideoURI(
                             Uri.parse("android.resource://${ctx.packageName}/${R.raw.arriving_now_welcome}")
                         )
@@ -162,6 +153,17 @@ fun SplashScreen(vm: AppViewModel) {
                 com.arrivingnow.app.ui.components.BrandLoadingIndicator(size = 110.dp)
             }
         }
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(130.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)),
+                    )
+                )
+        )
         SplashFooter(Modifier.align(Alignment.BottomCenter))
     }
 }
@@ -175,16 +177,16 @@ private fun SplashFooter(modifier: Modifier = Modifier) {
         Text(
             "تصميم وبرمجة م/احمد حسين محسون",
             style = MaterialTheme.typography.labelSmall,
-            color = VelvetDeep,
+            color = Color.White,
         )
         Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(
                 "رقم الجوال ",
                 style = MaterialTheme.typography.labelSmall,
-                color = VelvetDeep,
+                color = Color.White.copy(alpha = 0.9f),
             )
-            Text("734840710", style = MaterialTheme.typography.labelSmall, color = Velvet)
+            Text("734840710", style = MaterialTheme.typography.labelSmall, color = AquaGlow)
             Spacer(Modifier.width(10.dp))
             Box(
                 Modifier.size(14.dp).clip(CircleShape).background(Color(0xFF25D366)),
@@ -193,7 +195,7 @@ private fun SplashFooter(modifier: Modifier = Modifier) {
                 Icon(AppIcons.phone, contentDescription = "واتساب", tint = Color.White, modifier = Modifier.size(9.dp))
             }
             Spacer(Modifier.width(4.dp))
-            Text("771421919", style = MaterialTheme.typography.labelSmall, color = Velvet)
+            Text("771421919", style = MaterialTheme.typography.labelSmall, color = AquaGlow)
             Spacer(Modifier.width(10.dp))
             Icon(AppIcons.send, contentDescription = "تليجرام", tint = Color(0xFF229ED9), modifier = Modifier.size(14.dp))
         }
