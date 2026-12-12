@@ -22,3 +22,5 @@ prototype/logo_*preview*.png
 prototype/layers_preview.png
 prototype/ic_launcher_*.png
 prototype/logo_transparent_test.png
+# Temporary render files
+prototype/welcome_tmp/
