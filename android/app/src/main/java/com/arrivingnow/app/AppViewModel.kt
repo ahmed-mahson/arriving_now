@@ -478,7 +478,7 @@ class AppViewModel : ViewModel() {
         private set
     var storeHours by mutableStateOf("")
         private set
-    var storeDescription by mutableStateOf("مطاعم شامية ومشاوي طازجة يوميًا")
+    var storeDescription by mutableStateOf("")
         private set
 
     fun toggleStoreOpen() {
@@ -789,6 +789,7 @@ class AppViewModel : ViewModel() {
             storePhone = store.phone
             storeAddress = store.address
             storeHours = store.hours.ifBlank { storeHours }
+            storeDescription = store.description
         }
         if (snapshot.menu.isNotEmpty()) {
             menu = snapshot.menu.map { record ->

@@ -112,7 +112,11 @@ fun CustomerHomeScreen(vm: AppViewModel) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(vm.storeName, style = MaterialTheme.typography.titleSmall, color = Ink)
-                    Text("مطاعم شامية · 4.8 ★ · 20-30 دقيقة", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(
+                        listOf(vm.storeHours, vm.storeAddress).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "مفتوح الآن" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
                 }
             }
         }
