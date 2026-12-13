@@ -43,29 +43,34 @@ object SupabaseClient {
         token: String? = null,
         extraHeaders: Map<String, String> = emptyMap(),
     ): Response {
-        val connection = (URL(SupabaseConfig.URL + path).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = 20_000
-            readTimeout = 20_000
-            setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer ${token ?: SupabaseConfig.PUBLISHABLE_KEY}")
-            setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("Accept", "application/json")
-            extraHeaders.forEach { (key, value) -> setRequestProperty(key, value) }
-            if (body != null) doOutput = true
-        }
-        try {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL(SupabaseConfig.URL + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = 20_000
+                readTimeout = 20_000
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer ${token ?: SupabaseConfig.PUBLISHABLE_KEY}")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+                extraHeaders.forEach { (key, value) -> setRequestProperty(key, value) }
+                if (body != null) doOutput = true
+            }
             if (body != null) connection.outputStream.use { it.write(body.toByteArray()) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
-            return Response(code, text)
+            Response(code, text)
+        } catch (_: Throwable) {
+            // فشل الشبكة أو العنوان: لا نُسقط التطبيق، ونبقي البيانات المخزنة محليًا.
+            Response(0, "")
         } finally {
-            connection.disconnect()
+            runCatching { connection?.disconnect() }
         }
     }
 
     private fun errorMessage(response: Response): String {
+        if (response.code == 0) return "تعذر الاتصال بالإنترنت"
         val parsed = runCatching {
             val json = JSONObject(response.body)
             json.optString("msg")

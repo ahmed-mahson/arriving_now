@@ -801,14 +801,16 @@ class AppViewModel : ViewModel() {
 
     /** استرجاع آخر كتالوج محفوظ للعمل دون إنترنت. */
     fun restoreCatalog() {
-        CatalogCache.load()?.let { applyCatalog(it, cache = false) }
+        runCatching { CatalogCache.load()?.let { applyCatalog(it, cache = false) } }
     }
 
     /** تحديث الكتالوج من Supabase مع الإبقاء على النسخة المحفوظة عند الفشل. */
     suspend fun refreshCatalog() {
-        when (val result = SupabaseRepository.fetchCatalog()) {
-            is SupaResult.Success -> if (result.value.stores.isNotEmpty()) applyCatalog(result.value)
-            is SupaResult.Failure -> Unit
+        runCatching {
+            when (val result = SupabaseRepository.fetchCatalog()) {
+                is SupaResult.Success -> if (result.value.stores.isNotEmpty()) applyCatalog(result.value)
+                is SupaResult.Failure -> Unit
+            }
         }
     }
 

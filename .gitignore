@@ -24,3 +24,6 @@ prototype/ic_launcher_*.png
 prototype/logo_transparent_test.png
 # Temporary render files
 prototype/welcome_tmp/
+
+# Build artifacts
+*.apk
