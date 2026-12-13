@@ -27,3 +27,6 @@ prototype/welcome_tmp/
 
 # Build artifacts
 *.apk
+
+# Local screenshots
+Screenshot_*
