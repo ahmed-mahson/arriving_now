@@ -33,7 +33,7 @@ data class DemoOrder(
     val distanceKm: Double,
     val status: OrderStatus,
     val note: String = "",
-    val courier: String = "عبدالله السالم",
+    val courier: String = "المندوب",
     val paymentChannel: PaymentChannel = PaymentChannel.Cash,
     val settled: Boolean = false,
 ) {
@@ -86,7 +86,35 @@ data class PendingAccount(
     val username: String = "",
     val email: String = "",
     val active: Boolean = true,
-)
+) {
+    fun toJson(): org.json.JSONObject = org.json.JSONObject().apply {
+        put("id", id)
+        put("name", name)
+        put("phone", phone)
+        put("role", role.name)
+        put("approved", approved)
+        put("password", password)
+        put("username", username)
+        put("email", email)
+        put("active", active)
+    }
+
+    companion object {
+        fun fromJson(json: org.json.JSONObject): PendingAccount? = runCatching {
+            PendingAccount(
+                id = json.optString("id"),
+                name = json.optString("name"),
+                phone = json.optString("phone"),
+                role = UserRole.valueOf(json.optString("role", UserRole.Customer.name)),
+                approved = json.optBoolean("approved"),
+                password = json.optString("password"),
+                username = json.optString("username"),
+                email = json.optString("email"),
+                active = json.optBoolean("active", true),
+            )
+        }.getOrNull()
+    }
+}
 
 /** مساعد مدير نظام بصلاحيات محددة. */
 data class Assistant(

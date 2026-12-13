@@ -110,7 +110,7 @@ fun CustomerHomeScreen(vm: AppViewModel) {
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("مطعم البيت الشامي", style = MaterialTheme.typography.titleSmall, color = Ink)
+                    Text(vm.storeName, style = MaterialTheme.typography.titleSmall, color = Ink)
                     Text("مطاعم شامية · 4.8 ★ · 20-30 دقيقة", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
             }

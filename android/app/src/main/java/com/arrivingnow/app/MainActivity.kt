@@ -76,6 +76,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.arrivingnow.app.data.SessionStore.init(applicationContext)
+        com.arrivingnow.app.data.CatalogCache.init(applicationContext)
+        com.arrivingnow.app.data.AccountsCache.init(applicationContext)
         createNotificationChannel()
         enableEdgeToEdge()
         setContent {
@@ -91,6 +93,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
     val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        vm.restoreCatalog()
+        vm.refreshCatalog()
+    }
     LaunchedEffect(vm.message) {
         vm.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); vm.consumeMessage() }
     }

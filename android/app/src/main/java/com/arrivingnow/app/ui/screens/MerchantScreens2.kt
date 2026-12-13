@@ -68,7 +68,7 @@ fun MerchantWalletScreen(vm: AppViewModel) {
     val methods = vm.paymentMethodsFor("merchant")
     var provider by remember { mutableStateOf("ون كاش (OneCash)") }
     var account by remember { mutableStateOf("") }
-    var holder by remember { mutableStateOf("خالد العتيبي") }
+    var holder by remember { mutableStateOf(vm.currentUserName.ifBlank { "صاحب المتجر" }) }
     var withdraw by remember { mutableStateOf("") }
     var merchantRate by remember { mutableStateOf((vm.commission.merchantRate * 100).toInt().toString()) }
     var driverRate by remember { mutableStateOf((vm.commission.driverRate * 100).toInt().toString()) }
@@ -190,7 +190,7 @@ fun MerchantAccountScreen(vm: AppViewModel) {
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("مطعم البيت الشامي", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(vm.storeName, style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text(vm.fullPhone.ifBlank { "+967 777 123 456" }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     Text("اضغط على الصورة لتغييرها", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
@@ -266,7 +266,7 @@ fun MenuItemFormScreen(vm: AppViewModel, itemId: String?) {
 
 @Composable
 fun MerchantStoreScreen(vm: AppViewModel) {
-    var name by remember { mutableStateOf("مطعم البيت الشامي") }
+    var name by remember { mutableStateOf(vm.storeName) }
     var address by remember { mutableStateOf("صنعاء - شارع حدة") }
     var hours by remember { mutableStateOf("9:00 ص - 12:00 م") }
     ScreenColumn {

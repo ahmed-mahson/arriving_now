@@ -82,7 +82,7 @@ fun CourierHomeScreen(vm: AppViewModel) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("مرحبًا، عبدالله", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text("مرحبًا، ${vm.currentUserName}", style = MaterialTheme.typography.titleMedium, color = Color.White)
                     Text("جاهز لاستلام طلبات جديدة", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
                 }
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha = 0.16f)).clickable { vm.navigate(Screen.Notifications) }, contentAlignment = Alignment.Center) {
@@ -218,7 +218,7 @@ fun CourierEarningsScreen(vm: AppViewModel) {
     val methods = vm.paymentMethodsFor("courier")
     var provider by remember { mutableStateOf("جوالي (Jawali)") }
     var account by remember { mutableStateOf("") }
-    var holder by remember { mutableStateOf("عبدالله السالم") }
+    var holder by remember { mutableStateOf(vm.currentUserName.ifBlank { "المندوب" }) }
     var withdraw by remember { mutableStateOf("") }
     var topup by remember { mutableStateOf("") }
     val blocked = wallet.balance < -wallet.creditLimit
@@ -305,7 +305,7 @@ fun CourierAccountScreen(vm: AppViewModel) {
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("عبدالله السالم", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(vm.currentUserName.ifBlank { "المندوب" }, style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text(vm.fullPhone.ifBlank { "+967 770 555 222" }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     Text("اضغط على الصورة لتغييرها", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }

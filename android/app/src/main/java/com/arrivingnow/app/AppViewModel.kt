@@ -5,8 +5,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.arrivingnow.app.data.AccountsCache
 import com.arrivingnow.app.data.AdminPermissions
 import com.arrivingnow.app.data.AppNotification
+import com.arrivingnow.app.data.CatalogCache
+import com.arrivingnow.app.data.CatalogSnapshot
 import com.arrivingnow.app.data.Assistant
 import com.arrivingnow.app.data.BannerItem
 import com.arrivingnow.app.data.CategoryItem
@@ -27,7 +30,10 @@ import com.arrivingnow.app.data.PendingAccount
 import com.arrivingnow.app.data.PricingConfig
 import com.arrivingnow.app.data.SessionStore
 import com.arrivingnow.app.data.Settlement
+import com.arrivingnow.app.data.StoreRecord
+import com.arrivingnow.app.data.SupaResult
 import com.arrivingnow.app.data.SupaSession
+import com.arrivingnow.app.data.SupabaseRepository
 import com.arrivingnow.app.data.UserRole
 import com.arrivingnow.app.data.Wallet
 import com.arrivingnow.app.data.WalletProviders
@@ -118,13 +124,15 @@ class AppViewModel : ViewModel() {
     /** استعادة جلسة محفوظة (تسجيل دخول دائم أو بعد التحقق بالبصمة). */
     fun loginWithSavedSession(): Boolean {
         val target = SessionStore.savedTarget() ?: return false
+        currentUserName = SessionStore.savedIdentifier() ?: ""
         return when (target) {
             "MERCHANT" -> { openHomeFor(UserRole.Merchant); true }
             "COURIER" -> { openHomeFor(UserRole.Courier); true }
-            "CUSTOMER" -> { openHomeFor(UserRole.Customer); true }
+            "CUSTOMER" -> { customerName = currentUserName; openHomeFor(UserRole.Customer); true }
             "ADMIN" -> {
                 adminLoggedIn = true
                 adminName = "احمد محسون"
+                currentUserName = "احمد محسون"
                 adminPermissions = AdminPermissions.all.toSet()
                 openRoot(Screen.AdminHome)
                 true
@@ -212,7 +220,7 @@ class AppViewModel : ViewModel() {
     // ---------------------------------------------------------------- الطلبات
     var orders by mutableStateOf(DemoData.orders)
         private set
-    var selectedOrderId by mutableStateOf<String?>(DemoData.orders.firstOrNull()?.id)
+    var selectedOrderId by mutableStateOf<String?>(null)
         private set
     var activeDeliveryId by mutableStateOf<String?>(null)
         private set
@@ -223,12 +231,12 @@ class AppViewModel : ViewModel() {
     fun activeDelivery(): DemoOrder? = activeDeliveryId?.let { orderById(it) } ?: orders.firstOrNull { it.status == OrderStatus.OnWay || it.status == OrderStatus.Preparing }
     fun markPickedUp() {
         val o = activeDelivery() ?: return
-        updateOrder(o.copy(status = OrderStatus.OnWay, courier = "عبدالله السالم"))
+        updateOrder(o.copy(status = OrderStatus.OnWay, courier = currentUserName.ifBlank { "المندوب" }))
         notify("تم استلام الطلب من المتجر")
     }
     fun markDelivered() {
         val o = activeDelivery() ?: return
-        val delivered = o.copy(status = OrderStatus.Done, courier = "عبدالله السالم")
+        val delivered = o.copy(status = OrderStatus.Done, courier = currentUserName.ifBlank { "المندوب" })
         updateOrder(delivered)
         settleOrder(delivered)
         activeDeliveryId = null
@@ -236,7 +244,7 @@ class AppViewModel : ViewModel() {
     }
     var merchantFilter by mutableStateOf<OrderStatus?>(null)
         private set
-    private var nextOrderNumber = 1046
+    private var nextOrderNumber = 1
 
     fun orderById(id: String): DemoOrder? = orders.firstOrNull { it.id == id }
 
@@ -462,13 +470,13 @@ class AppViewModel : ViewModel() {
     // ---------------------------------------------------------------- المتجر
     var storeOpen by mutableStateOf(true)
         private set
-    var storeName by mutableStateOf("مطعم البيت الشامي")
+    var storeName by mutableStateOf("متجري")
         private set
-    var storePhone by mutableStateOf("+967 777 412 388")
+    var storePhone by mutableStateOf("")
         private set
-    var storeAddress by mutableStateOf("شارع الأمير سلطان، صنعاء")
+    var storeAddress by mutableStateOf("")
         private set
-    var storeHours by mutableStateOf("11:00 صباحًا — 11:00 مساءً")
+    var storeHours by mutableStateOf("")
         private set
     var storeDescription by mutableStateOf("مطاعم شامية ومشاوي طازجة يوميًا")
         private set
@@ -622,7 +630,7 @@ class AppViewModel : ViewModel() {
             distanceKm = opportunity.distanceKm,
             status = OrderStatus.Preparing,
             note = opportunity.note,
-            courier = "عبدالله السالم",
+            courier = currentUserName.ifBlank { "المندوب" },
         )
         if (orders.none { it.id == id }) orders = listOf(newOrder) + orders
         opportunities = opportunities.filterNot { it.id == id }
@@ -688,9 +696,11 @@ class AppViewModel : ViewModel() {
     fun unreadNotifications(): Int = notifications.count { !it.read }
 
     // ---------------------------------------------------------------- العميل
-    var customerName by mutableStateOf("محمد العتيبي")
+    var currentUserName by mutableStateOf("")
         private set
-    var customerOrders by mutableStateOf(DemoData.orders.take(2))
+    var customerName by mutableStateOf("")
+        private set
+    var customerOrders by mutableStateOf(emptyList<DemoOrder>())
         private set
     var cart by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
@@ -758,9 +768,61 @@ class AppViewModel : ViewModel() {
         notify("تم شحن المحفظة بمبلغ ${amount.toInt()} ر.ي")
     }
 
+    // ---------------------------------------------------------------- كتالوج Supabase
+    var stores by mutableStateOf<List<StoreRecord>>(emptyList())
+        private set
+    var catalogFromSupabase by mutableStateOf(false)
+        private set
+
+    fun applyCatalog(snapshot: CatalogSnapshot, cache: Boolean = true) {
+        stores = snapshot.stores
+        snapshot.stores.firstOrNull()?.let { store ->
+            storeName = store.name
+            storePhone = store.phone
+            storeAddress = store.address
+            storeHours = store.hours.ifBlank { storeHours }
+        }
+        if (snapshot.menu.isNotEmpty()) {
+            menu = snapshot.menu.map { record ->
+                MenuItem(
+                    id = record.id,
+                    name = record.name,
+                    price = record.price,
+                    category = record.category,
+                    description = record.description,
+                    available = record.available,
+                    imageUri = record.imageUrl,
+                )
+            }
+        }
+        catalogFromSupabase = true
+        if (cache) CatalogCache.save(snapshot)
+    }
+
+    /** استرجاع آخر كتالوج محفوظ للعمل دون إنترنت. */
+    fun restoreCatalog() {
+        CatalogCache.load()?.let { applyCatalog(it, cache = false) }
+    }
+
+    /** تحديث الكتالوج من Supabase مع الإبقاء على النسخة المحفوظة عند الفشل. */
+    suspend fun refreshCatalog() {
+        when (val result = SupabaseRepository.fetchCatalog()) {
+            is SupaResult.Success -> if (result.value.stores.isNotEmpty()) applyCatalog(result.value)
+            is SupaResult.Failure -> Unit
+        }
+    }
+
     // ---------------------------------------------------------------- الحسابات والموافقات
     var pendingAccounts by mutableStateOf(emptyList<PendingAccount>())
         private set
+
+    init {
+        pendingAccounts = AccountsCache.load()
+    }
+
+    private fun persistAccounts() {
+        AccountsCache.save(pendingAccounts)
+    }
 
     /** مفتاح موحد للجوال: آخر 9 أرقام فقط بدون مفتاح الدولة. */
     fun phoneKey(raw: String): String = raw.filter { it.isDigit() }.takeLast(9)
@@ -791,6 +853,7 @@ class AppViewModel : ViewModel() {
             username = username.trim(),
         )
         role = selectedRole
+        persistAccounts()
         notify("تم إنشاء الحساب، بانتظار موافقة مدير النظام")
         navigate(Screen.Login)
         return true
@@ -798,11 +861,13 @@ class AppViewModel : ViewModel() {
 
     fun approveAccount(id: String) {
         pendingAccounts = pendingAccounts.map { if (it.id == id) it.copy(approved = true) else it }
+        persistAccounts()
         notify("تم اعتماد الحساب")
     }
 
     fun rejectAccount(id: String) {
         pendingAccounts = pendingAccounts.filterNot { it.id == id }
+        persistAccounts()
         notify("تم رفض الحساب")
     }
 
@@ -812,22 +877,26 @@ class AppViewModel : ViewModel() {
             return
         }
         pendingAccounts = pendingAccounts.map { if (it.id == id) it.copy(password = newPassword) else it }
+        persistAccounts()
         notify("تم تعيين كلمة مرور جديدة")
     }
 
     /** حذف كلمة المرور: تُطلب من المستخدم كلمة جديدة عند الحاجة. */
     fun clearAccountPassword(id: String) {
         pendingAccounts = pendingAccounts.map { if (it.id == id) it.copy(password = "") else it }
+        persistAccounts()
         notify("تم حذف كلمة المرور")
     }
 
     fun setAccountActive(id: String, active: Boolean) {
         pendingAccounts = pendingAccounts.map { if (it.id == id) it.copy(active = active) else it }
+        persistAccounts()
         notify(if (active) "تم تفعيل الحساب" else "تم إيقاف الحساب")
     }
 
     fun changeAccountRole(id: String, newRole: UserRole) {
         pendingAccounts = pendingAccounts.map { if (it.id == id) it.copy(role = newRole) else it }
+        persistAccounts()
         notify("تم تغيير نوع الحساب")
     }
 
@@ -843,6 +912,7 @@ class AppViewModel : ViewModel() {
         if ((id == "احمد محسون" || digits == "771421919") && password == "734840710") {
             adminLoggedIn = true
             adminName = "احمد محسون"
+            currentUserName = "احمد محسون"
             adminPermissions = AdminPermissions.all.toSet()
             openRoot(Screen.AdminHome)
             if (remember) SessionStore.save(id, "ADMIN")
@@ -861,6 +931,7 @@ class AppViewModel : ViewModel() {
             }
             adminLoggedIn = true
             adminName = assistant.name
+            currentUserName = assistant.name
             adminPermissions = assistant.permissions
             openRoot(Screen.AdminHome)
             notify("مرحبًا ${assistant.name}")
@@ -892,6 +963,8 @@ class AppViewModel : ViewModel() {
             notify("كلمة المرور غير صحيحة")
             return false
         }
+        currentUserName = account.name
+        if (account.role == UserRole.Customer) customerName = account.name
         openHomeFor(account.role)
         if (remember) SessionStore.save(id, account.role.name.uppercase())
         notify("مرحبًا ${account.name}")

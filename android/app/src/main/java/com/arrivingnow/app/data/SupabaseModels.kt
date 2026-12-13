@@ -34,6 +34,7 @@ data class StoreRecord(
     val phone: String,
     val address: String,
     val open: Boolean,
+    val hours: String,
     val logoUrl: String?,
 ) {
     companion object {
@@ -45,8 +46,21 @@ data class StoreRecord(
             phone = json.optString("phone"),
             address = json.optString("address"),
             open = json.optBoolean("open", true),
+            hours = json.optString("hours"),
             logoUrl = json.optString("logo_url").takeIf { it.isNotBlank() && it != "null" },
         )
+    }
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("owner_id", ownerId)
+        put("name", name)
+        put("description", description)
+        put("phone", phone)
+        put("address", address)
+        put("open", open)
+        put("hours", hours)
+        put("logo_url", logoUrl)
     }
 }
 
@@ -71,6 +85,17 @@ data class MenuItemRecord(
             available = json.optBoolean("available", true),
             imageUrl = json.optString("image_url").takeIf { it.isNotBlank() && it != "null" },
         )
+    }
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("store_id", storeId)
+        put("name", name)
+        put("description", description)
+        put("price", price)
+        put("category", category)
+        put("available", available)
+        put("image_url", imageUrl)
     }
 }
 

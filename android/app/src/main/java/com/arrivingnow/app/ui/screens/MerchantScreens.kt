@@ -87,8 +87,8 @@ fun MerchantHomeScreen(vm: AppViewModel) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("مطعم البيت الشامي", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    Text("مرحبًا، خالد · لوحة المتجر", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
+                    Text(vm.storeName, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text("مرحبًا، ${vm.currentUserName} · لوحة المتجر", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
                 }
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha = 0.16f)).clickable { vm.navigate(Screen.Notifications) }, contentAlignment = Alignment.Center) {
                     Icon(AppIcons.notifications, null, tint = Color.White)
