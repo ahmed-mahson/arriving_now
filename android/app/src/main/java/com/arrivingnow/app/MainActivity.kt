@@ -100,16 +100,18 @@ fun ArrivingNowApp(vm: AppViewModel = viewModel()) {
     LaunchedEffect(vm.message) {
         vm.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); vm.consumeMessage() }
     }
-    BackHandler(enabled = vm.canGoBack) { vm.goBack() }
+    BackHandler {
+        // الرجوع داخل التطبيق دائمًا؛ عند الجذر نبقى في التطبيق بدل إغلاقه.
+        vm.goBack()
+    }
 
     val current = vm.currentScreen
     val view = LocalView.current
     SideEffect {
         val window = (context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars =
-                current != Screen.Splash && current != Screen.MerchantHome && current != Screen.CourierHome
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
         }
     }
 

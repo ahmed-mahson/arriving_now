@@ -50,6 +50,7 @@ import com.arrivingnow.app.ui.components.KpiCard
 import com.arrivingnow.app.ui.components.LabeledField
 import com.arrivingnow.app.ui.components.ListRow
 import com.arrivingnow.app.ui.components.OrderCard
+import com.arrivingnow.app.ui.components.OsmMap
 import com.arrivingnow.app.ui.components.PrimaryButton
 import com.arrivingnow.app.ui.components.RouteMap
 import com.arrivingnow.app.ui.components.ScreenColumn
@@ -107,7 +108,7 @@ private fun AdminOverviewTab(vm: AppViewModel) {
     }
 
     SectionTitle("الخريطة الحية")
-    RouteMap(height = 200.dp, caption = "مواقع تجريبية · Realtime لاحقًا")
+    OsmMap(height = 200.dp)
     GlassCard {
         InfoRow("الطلبات النشطة", vm.orders.count { it.status.name != "Done" }.toString())
         InfoRow("المناديب المتصلون", vm.opportunities.size.toString())

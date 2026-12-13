@@ -6,17 +6,17 @@ ff = imageio_ffmpeg.get_ffmpeg_exe()
 tmp = r'E:\arriving_now\prototype\welcome_tmp'
 os.makedirs(tmp, exist_ok=True)
 
-# خلفية Cobalt Velvet بنفس تدرج التطبيق
+# خلفية التطبيق الفاتحة (Aqua Glass): من #F4F8FB إلى #E0F2FE
 W, H = 768, 1344
 img = Image.new('RGB', (W, H))
 px = img.load()
-stops = [(0.0, (0x61, 0x8A, 0xFF)), (0.5, (0x0D, 0x2B, 0x88)), (1.0, (0x07, 0x18, 0x52))]
-def lerp(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+top = (0xF4, 0xF8, 0xFB)
+bottom = (0xE0, 0xF2, 0xFE)
 for y in range(H):
+    t = y / max(1, H - 1)
+    color = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
     for x in range(W):
-        t = (x / W + y / H) / 2
-        px[x, y] = lerp(stops[0][1], stops[1][1], t / 0.5) if t <= 0.5 else lerp(stops[1][1], stops[2][1], (t - 0.5) / 0.5)
+        px[x, y] = color
 velvet = os.path.join(tmp, 'velvet_bg.png')
 img.save(velvet)
 

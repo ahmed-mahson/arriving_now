@@ -67,12 +67,13 @@ fun CustomerHomeScreen(vm: AppViewModel) {
     ScreenColumn(bottomBar = { BottomNav(UserRole.Customer, 0) { vm.navigate(it) } }) {
         VelvetHeader {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(AppIcons.cart, null, tint = Color.White)
-                }
+                AvatarPicker(
+                    uriString = vm.customerAvatarUri,
+                    fallback = AppIcons.person,
+                    onPicked = { vm.setCustomerAvatar(it) },
+                    showButton = false,
+                    size = 46.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("مرحبًا، ${vm.customerName}", style = MaterialTheme.typography.titleMedium, color = Color.White)
@@ -140,6 +141,14 @@ fun CustomerHomeScreen(vm: AppViewModel) {
         if (vm.cartCount() > 0) {
             SectionTitle("السلة")
             GlassCard {
+                LabeledField(
+                    "عنوان التوصيل",
+                    vm.customerAddress,
+                    { vm.updateCustomerAddress(it) },
+                    placeholder = "الحي، الشارع، أقرب معلم",
+                    singleLine = false,
+                )
+                Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${vm.cartCount()} أصناف · ${vm.cartTotal().money()} ر.ي", style = MaterialTheme.typography.titleSmall, color = Ink)
@@ -263,7 +272,7 @@ fun CustomerAccountScreen(vm: AppViewModel) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(vm.customerName, style = MaterialTheme.typography.titleMedium, color = Ink)
-                    Text(vm.fullPhone.ifBlank { "+967 777 000 111" }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(vm.fullPhone, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     Text("اضغط على الصورة لتغييرها", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
             }

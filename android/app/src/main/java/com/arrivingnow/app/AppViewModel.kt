@@ -118,7 +118,7 @@ class AppViewModel : ViewModel() {
 
     fun finishSplash() {
         if (currentScreen != Screen.Splash) return
-        if (!loginWithSavedSession()) openRoot(Screen.Onboarding)
+        if (!loginWithSavedSession()) openRoot(Screen.Login)
     }
 
     /** استعادة جلسة محفوظة (تسجيل دخول دائم أو بعد التحقق بالبصمة). */
@@ -622,7 +622,7 @@ class AppViewModel : ViewModel() {
             id = opportunity.id,
             title = opportunity.title,
             customer = "عميل واصل الآن",
-            phone = "+967 777 000 000",
+            phone = fullPhone,
             address = opportunity.dropoff,
             itemsCount = 1,
             itemsTotal = opportunity.earnings * 4,
@@ -700,6 +700,10 @@ class AppViewModel : ViewModel() {
         private set
     var customerName by mutableStateOf("")
         private set
+    var customerAddress by mutableStateOf("")
+        private set
+
+    fun updateCustomerAddress(value: String) { customerAddress = value }
     var customerOrders by mutableStateOf(emptyList<DemoOrder>())
         private set
     var cart by mutableStateOf<Map<String, Int>>(emptyMap())
@@ -727,6 +731,10 @@ class AppViewModel : ViewModel() {
             notify("السلة فارغة")
             return false
         }
+        if (customerAddress.isBlank()) {
+            notify("أدخل عنوان التوصيل")
+            return false
+        }
         val total = cartTotal()
         val grand = round2(total + 12.0)
         if (customerWallet.balance < grand) {
@@ -737,8 +745,8 @@ class AppViewModel : ViewModel() {
             id = (nextOrderNumber++).toString(),
             title = cartItems().joinToString(" + ") { it.first.name },
             customer = customerName,
-            phone = fullPhone.ifBlank { "+967 777 000 111" },
-            address = "حي النرجس، مبنى 14، الدور 2",
+            phone = fullPhone,
+            address = customerAddress,
             itemsCount = cartCount(),
             itemsTotal = total,
             deliveryFee = 12.0,
@@ -966,6 +974,8 @@ class AppViewModel : ViewModel() {
             return false
         }
         currentUserName = account.name
+        phone = account.phone
+        fullPhone = account.phone
         if (account.role == UserRole.Customer) customerName = account.name
         openHomeFor(account.role)
         if (remember) SessionStore.save(id, account.role.name.uppercase())

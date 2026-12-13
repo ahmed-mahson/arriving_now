@@ -124,7 +124,7 @@ fun SplashScreen(vm: AppViewModel) {
 
     LaunchedEffect(failed) { if (failed) vm.finishSplash() }
 
-    Box(Modifier.fillMaxSize().background(Velvet)) {
+    Box(Modifier.fillMaxSize().background(Color(0xFFF4F8FB))) {
         Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
             AndroidView(
                 modifier = Modifier.fillMaxHeight().aspectRatio(4f / 7f),
@@ -159,8 +159,8 @@ fun SplashScreen(vm: AppViewModel) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.16f),
-                        Color.White.copy(alpha = 0.05f),
+                        Color.White.copy(alpha = 0.22f),
+                        Color.White.copy(alpha = 0.07f),
                         Color.Transparent,
                     ),
                     center = center,
@@ -170,17 +170,6 @@ fun SplashScreen(vm: AppViewModel) {
                 center = center,
             )
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(130.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)),
-                    )
-                )
-        )
         SplashFooter(Modifier.align(Alignment.BottomCenter))
     }
 }
@@ -194,14 +183,14 @@ private fun SplashFooter(modifier: Modifier = Modifier) {
         Text(
             "تصميم وبرمجة م/احمد حسين محسون",
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
+            color = VelvetDeep,
         )
         Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(
                 "رقم الجوال ",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.9f),
+                color = VelvetDeep,
             )
             Text("734840710", style = MaterialTheme.typography.labelSmall, color = AquaGlow)
             Spacer(Modifier.width(10.dp))
@@ -444,14 +433,20 @@ fun LoginScreen(vm: AppViewModel) {
         Spacer(Modifier.height(14.dp))
         StepProgress(step = 2)
         Spacer(Modifier.height(22.dp))
-        Eyebrow("أهلًا بعودتك")
-        Spacer(Modifier.height(10.dp))
-        Text("سجّل دخولك وواصل", style = MaterialTheme.typography.headlineMedium, color = Ink)
+        Text(
+            "تسجيل الدخول",
+            style = MaterialTheme.typography.headlineMedium,
+            color = Ink,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             "ادخل برقم جوالك أو اسم المستخدم وكلمة المرور.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(18.dp))
 

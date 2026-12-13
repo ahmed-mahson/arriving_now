@@ -40,6 +40,7 @@ import com.arrivingnow.app.data.money
 import com.arrivingnow.app.navigation.Screen
 import com.arrivingnow.app.ui.components.AppIcons
 import com.arrivingnow.app.ui.components.AppTopBar
+import com.arrivingnow.app.ui.components.AvatarPicker
 import com.arrivingnow.app.ui.components.BottomNav
 import com.arrivingnow.app.ui.components.EmptyCard
 import com.arrivingnow.app.ui.components.FilterTabs
@@ -51,6 +52,7 @@ import com.arrivingnow.app.ui.components.LabeledField
 import com.arrivingnow.app.ui.components.ListRow
 import com.arrivingnow.app.ui.components.OrderCard
 import com.arrivingnow.app.ui.components.OrderTimeline
+import com.arrivingnow.app.ui.components.OsmMap
 import com.arrivingnow.app.ui.components.PrimaryButton
 import com.arrivingnow.app.ui.components.RouteMap
 import com.arrivingnow.app.ui.components.ScreenColumn
@@ -82,9 +84,13 @@ fun MerchantHomeScreen(vm: AppViewModel) {
         header = {
             VelvetHeader {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.store, null, tint = Color.White)
-                }
+                AvatarPicker(
+                    uriString = vm.merchantAvatarUri,
+                    fallback = AppIcons.store,
+                    onPicked = { vm.setMerchantAvatar(it) },
+                    showButton = false,
+                    size = 46.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(vm.storeName, style = MaterialTheme.typography.titleMedium, color = Color.White)
@@ -223,7 +229,7 @@ fun MerchantTrackScreen(vm: AppViewModel) {
     val order = vm.selectedOrder() ?: vm.orders.firstOrNull()
     ScreenColumn {
         AppTopBar("تتبع الطلب", if (order != null) "طلب #${order.id} · ${order.customer}" else "تتبع مباشر", onBack = { vm.goBack() })
-        RouteMap(height = 260.dp)
+        OsmMap(height = 260.dp)
         Spacer(Modifier.height(16.dp))
         GlassCard {
             Text("حالة الطلب", style = MaterialTheme.typography.titleSmall, color = Ink)

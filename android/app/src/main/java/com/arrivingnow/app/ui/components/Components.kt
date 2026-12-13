@@ -227,9 +227,9 @@ fun VelvetHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(velvetBrush())
             .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .background(velvetBrush())
+            .padding(horizontal = 12.dp, vertical = 16.dp),
         content = content,
     )
 }

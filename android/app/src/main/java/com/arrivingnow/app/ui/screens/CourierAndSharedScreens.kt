@@ -50,6 +50,7 @@ import com.arrivingnow.app.ui.components.KpiCard
 import com.arrivingnow.app.ui.components.LabeledField
 import com.arrivingnow.app.ui.components.ListRow
 import com.arrivingnow.app.ui.components.OrderTimeline
+import com.arrivingnow.app.ui.components.OsmMap
 import com.arrivingnow.app.ui.components.PrimaryButton
 import com.arrivingnow.app.ui.components.RouteMap
 import com.arrivingnow.app.ui.components.RouteStops
@@ -77,9 +78,13 @@ fun CourierHomeScreen(vm: AppViewModel) {
         header = {
             VelvetHeader {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.scooter, null, tint = Color.White)
-                }
+                AvatarPicker(
+                    uriString = vm.courierAvatarUri,
+                    fallback = AppIcons.scooter,
+                    onPicked = { vm.setCourierAvatar(it) },
+                    showButton = false,
+                    size = 46.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("مرحبًا، ${vm.currentUserName}", style = MaterialTheme.typography.titleMedium, color = Color.White)
@@ -182,7 +187,7 @@ fun CourierActiveScreen(vm: AppViewModel) {
             PrimaryButton("عرض العروض المتاحة", onClick = { vm.navigate(Screen.CourierAvailable) })
             return@ScreenColumn
         }
-        RouteMap(height = 240.dp, caption = "المسار إلى العميل")
+        OsmMap(height = 240.dp)
         Spacer(Modifier.height(14.dp))
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +311,7 @@ fun CourierAccountScreen(vm: AppViewModel) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(vm.currentUserName.ifBlank { "المندوب" }, style = MaterialTheme.typography.titleMedium, color = Ink)
-                    Text(vm.fullPhone.ifBlank { "+967 770 555 222" }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(vm.fullPhone, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     Text("اضغط على الصورة لتغييرها", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
             }

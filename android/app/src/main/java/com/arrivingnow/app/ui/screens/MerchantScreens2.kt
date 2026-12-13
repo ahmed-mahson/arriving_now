@@ -191,7 +191,7 @@ fun MerchantAccountScreen(vm: AppViewModel) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(vm.storeName, style = MaterialTheme.typography.titleMedium, color = Ink)
-                    Text(vm.fullPhone.ifBlank { "+967 777 123 456" }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(vm.fullPhone, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     Text("اضغط على الصورة لتغييرها", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
             }
